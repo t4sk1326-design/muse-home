@@ -4,45 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>muse ホーム画面</title>
-<meta name="claude:search" content="スマホ向けのキャラクター付きホーム画面のプロトタイプ。暖かい部屋の背景の前にキャラクターが立ち、時計ウィジェット、吹き出しのひとこと、予定やジョブ進捗などのショートカットボタン、すりガラス風の下部タブバーが並びます。ボタンを押すと内容がシートで開き、キャラ画像は自分の画像に差し替えられます。">
+<meta name="claude:search" content="スマホ向けのキャラクター付きホーム画面のプロトタイプ。星空と月の背景の前にキャラクターが立ち、時計ウィジェット、吹き出しのひとこと、予定やジョブ進捗などのショートカットボタン、すりガラス風の下部タブバーが並びます。ボタンを押すと内容がシートで開き、キャラ画像は自分の画像に差し替えられます。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#f3e6cf">
+<meta name="theme-color" content="#1d2430">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--ink:#1f3a3a;--soft:#5d6b66;--glass:rgba(255,250,242,.62);--line:rgba(255,255,255,.7);--accent:#e8433f;--mint:#58c9de}
+:root{color-scheme:light;--ink:#1f3a3a;--soft:#5d6b66;--glass:rgba(238,244,252,.7);--line:rgba(255,255,255,.7);--accent:#e8433f;--mint:#58c9de}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:#2a2622;font-family:"M PLUS Rounded 1c",system-ui,sans-serif;color:var(--ink);display:grid;place-items:center;overflow:hidden}
+body{margin:0;background:#151b24;font-family:"M PLUS Rounded 1c",system-ui,sans-serif;color:var(--ink);display:grid;place-items:center;overflow:hidden}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.phone{position:relative;width:min(100vw,calc(100vh*0.46));height:min(100vh,calc(100vw/0.46));max-width:430px;max-height:935px;overflow:hidden;background:#f3e6cf;container-type:size}
+.phone{position:relative;width:min(100vw,calc(100vh*0.46));height:min(100vh,calc(100vw/0.46));max-width:430px;max-height:935px;overflow:hidden;background:#1d2430;container-type:size}
+@media(max-width:499px){.phone{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none}}
 @media(min-width:500px){.phone{border-radius:44px;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 10px #111}}
 /* room */
-.room{position:absolute;inset:0;background:linear-gradient(180deg,#f6ead4 0%,#efdcbd 60%,#e2c9a2 100%)}
-.win{position:absolute;left:54%;top:3%;width:52%;height:44%;background:linear-gradient(180deg,#d8ecd9,#bfdcb8 55%,#a9cba0);border:9px solid #d7b98c;box-shadow:inset 0 0 0 4px #e8d3ad}
-.win::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 30%,rgba(122,170,110,.85) 0 14%,transparent 30%),radial-gradient(circle at 75% 45%,rgba(140,185,120,.8) 0 18%,transparent 34%),radial-gradient(circle at 20% 75%,rgba(160,195,140,.7) 0 16%,transparent 32%),radial-gradient(circle at 60% 15%,rgba(255,250,220,.9) 0 6%,transparent 20%);filter:blur(5px)}
-.win::after{content:"";position:absolute;left:44%;top:0;bottom:0;width:9px;background:#d7b98c}
-.sill{position:absolute;left:52%;top:46.5%;width:56%;height:2.4%;background:#caa678;border-radius:3px}
-.curtain{position:absolute;top:0;left:18%;width:40%;height:64%;background:repeating-linear-gradient(90deg,rgba(255,252,242,.88) 0 18px,rgba(240,228,206,.85) 18px 30px);border-radius:0 0 40% 30%/0 0 8% 6%;opacity:.9}
-.lights{position:absolute;left:0;top:4%;width:22%;height:40%}
-.lights i{position:absolute;width:9px;height:9px;border-radius:50%;background:#ffd98a;box-shadow:0 0 12px 5px rgba(255,200,110,.6);animation:tw 3s ease-in-out infinite}
-@keyframes tw{50%{opacity:.55}}
-.desk{position:absolute;left:-4%;top:62%;width:44%;height:22%;background:linear-gradient(180deg,#c99a68,#a87a4c);transform:skewY(-4deg);border-radius:4px}
-.mon{position:absolute;left:-6%;top:35%;width:50%;height:22%;background:radial-gradient(circle at 30% 40%,#cfe9dc 0 1px,transparent 2px) 0 0/22px 18px,linear-gradient(160deg,#5c9a8f,#8cc3b0 60%,#b9dcc8);border:7px solid #e9e1d4;border-radius:6px;box-shadow:0 6px 14px rgba(0,0,0,.15)}
-.mon::after{content:"";position:absolute;left:40%;bottom:-38%;width:16%;height:32%;background:#d9d0c1}
-.bokeh{position:absolute;inset:0;background:radial-gradient(circle at 88% 22%,rgba(255,255,230,.6) 0 3px,transparent 6px),radial-gradient(circle at 70% 10%,rgba(255,255,230,.6) 0 2px,transparent 5px),radial-gradient(circle at 10% 50%,rgba(255,220,160,.5) 0 3px,transparent 7px);pointer-events:none}
+.room{position:absolute;inset:0;overflow:hidden;background:#1d2430}
+.room::before{content:"";position:absolute;inset:-6px;background:url(sky.webp) 50% 50%/cover no-repeat;filter:blur(.4px) brightness(.9)}
+.room::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,14,24,.15),transparent 30%,transparent 70%,rgba(10,14,24,.25))}
 /* character */
-.chara{position:absolute;left:50%;bottom:0;transform:translateX(-46%);width:82%;height:58%;display:grid;place-items:end center}
-.chara img{width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 6px 18px rgba(80,60,40,.18))}
+.chara{position:absolute;left:50%;bottom:-6%;transform:translateX(-50%);width:109%;display:block}
+.chara img{-webkit-mask-image:linear-gradient(#000 92%,transparent);mask-image:linear-gradient(#000 92%,transparent)}
+.chara img{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35)) drop-shadow(0 0 9px rgba(120,200,255,.4))}
 /* widgets */
 .glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--line);box-shadow:0 8px 24px rgba(120,90,50,.16)}
-.clock{position:absolute;left:4%;top:3.5%;width:47%;padding:3.2cqh 5cqw 2.6cqh;border-radius:26px}
-.time{font-weight:800;font-size:13.5cqw;line-height:1;letter-spacing:.01em;display:flex;align-items:baseline;gap:6px}
-.time small{font-size:4.2cqw;font-weight:700;color:var(--soft)}
-.date{margin-top:1.4cqh;font-size:3.6cqw;font-weight:700;color:#3b4a47}
+.clock{position:absolute;right:4%;text-align:right;top:calc(3.5% + env(safe-area-inset-top,0px));width:max-content;min-width:47%;padding:2.8cqh 5.5cqw 2.4cqh;border-radius:26px}
+.time{justify-content:flex-end;font-weight:800;font-size:12.5cqw;line-height:1;display:flex;align-items:baseline;gap:1.6cqw;white-space:nowrap;font-variant-numeric:tabular-nums}
+.time small{font-size:4.2cqw;font-weight:700;color:var(--soft);min-width:2.4ch}
+.date{margin-top:1.4cqh;font-size:3.6cqw;font-weight:700;color:#3b4a47;white-space:nowrap}
 .bubble{position:absolute;left:4%;top:23.5%;max-width:62%;padding:2cqh 5cqw;border-radius:30px;background:rgba(255,255,255,.88);font-size:3.9cqw;font-weight:700;box-shadow:0 8px 20px rgba(120,90,50,.15);transition:opacity .3s}
 .bubble::after{content:"";position:absolute;right:20%;bottom:-8px;width:16px;height:16px;background:inherit;transform:rotate(45deg);border-radius:3px}
 .bubble.fade{opacity:0}
@@ -73,9 +65,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <body>
 <main class="phone" id="phone">
   <div class="room" aria-hidden="true">
-    <div class="win"></div><div class="sill"></div><div class="curtain"></div>
-    <div class="lights" id="lights"></div>
-    <div class="mon"></div><div class="desk"></div><div class="bokeh"></div>
   </div>
 
   <button class="chara" id="chara" aria-label="ルミに話しかける">
@@ -125,7 +114,7 @@ news:['ニュース',[['新しいテーマが追加されました','2時間前'
 req:['新規依頼',[['何をお願いしますか？','ここから依頼を作成できます']]],
 weather:['天気',[['くもりのち晴れ　12℃ / 5℃','降水確率 20%'],['明日　晴れ　14℃ / 6℃','洗濯日和']]],
 login:['ログイン',[['アカウント未接続','ここにログイン画面が入ります']]],
-set:['設定',[['立ち絵','ルミ（正本）'],['ひとことの頻度','30秒ごと'],['キャラ','ルミ（静かに見守る、クールでやさしい子）'],['テーマ','あたたかい部屋']]],
+set:['設定',[['立ち絵','ルミ（正本）'],['ひとことの頻度','30秒ごと'],['キャラ','ルミ（静かに見守る、クールでやさしい子）'],['テーマ','星空']]],
 chat:['チャット',[['ルミと話す','ここに会話画面が入ります']]],
 note:['ノート',[['最近のノート','3件']]],
 idea:['アイデア',[['ひらめきメモ','5件']]],
@@ -140,7 +129,6 @@ const $=s=>document.getElementById(s);
 $('left').innerHTML=L.map(btn).join('');
 $('right').innerHTML=R.map(btn).join('');
 $('tabs').innerHTML=T.map(([id,ic,t],i)=>`<button class="tab" role="tab" data-k="${id}" aria-label="${t}" aria-selected="${i==0}">${svg(ic)}</button>`).join('');
-$('lights').innerHTML=[[10,8],[40,22],[18,40],[55,52],[25,70],[70,85]].map(([x,y],i)=>`<i style="left:${x}%;top:${y}%;animation-delay:${i*.5}s"></i>`).join('');
 
 const sheet=$('sheet');
 function open(k){
