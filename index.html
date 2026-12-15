@@ -107,6 +107,19 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .cal-modal .grab{width:44px;height:5px;border-radius:3px;background:#cdbfa9;margin:0 auto 12px}
 .cal-modal h3{margin:0 0 8px;font-size:18px}
 .cal-x{position:absolute;right:14px;top:10px;width:44px;height:44px;border-radius:50%;font-size:22px;color:var(--soft)}
+.app-search{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1px solid #ddd2bd;font-size:16px;font-family:inherit;background:#fff;color:var(--ink);margin-bottom:12px}
+.app-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px}
+.app-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--ink);text-align:center;word-break:break-all}
+.app-ic{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:800;box-shadow:0 4px 12px rgba(80,60,40,.18)}
+.app-del{position:absolute;top:-6px;right:2px;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--soft);font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.18);display:none}
+.app-grid.editing .app-del{display:block}
+.app-tools{display:flex;gap:8px;margin-top:16px}
+.app-tools button{flex:1;padding:11px 8px;border-radius:12px;background:rgba(255,255,255,.75);font-weight:700;font-size:13px;color:var(--ink)}
+.app-form{display:grid;gap:8px;margin-top:12px}
+.app-form input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid #ddd2bd;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
+.app-form button{padding:12px;border-radius:12px;background:var(--mint);color:#fff;font-weight:700;font-size:15px}
+.app-note{color:var(--soft);font-size:12px;margin-top:10px;line-height:1.6}
+
 
 .backup{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .backup button{padding:11px 8px;border-radius:12px;background:rgba(255,255,255,.75);font-weight:700;font-size:13px;color:var(--ink)}
@@ -170,7 +183,6 @@ set:['設定',[['立ち絵','アカリ（正本）'],['ひとことの頻度','3
 chat:['チャット',[['アカリと話す','ここに会話画面が入ります']]],
 note:['ノート',[['最近のノート','3件']]],
 idea:['アイデア',[['ひらめきメモ','5件']]],
-apps:['アプリ',[['すべてのアプリ','一覧がここに入ります']]]
 };
 const L=[['cal','cal','カレンダー'],['job','job','ジョブ進捗',3],['news','news','ニュース'],['req','send','新規依頼']];
 const R=[['login','login','ログイン'],['set','gear','設定']];
@@ -266,7 +278,7 @@ function renderCal(){
     };
   }
   $('bk-save').onclick=()=>{
-    const data={app:'lumi-home',version:1,exportedAt:new Date().toISOString(),tasks,ledger};
+    const data={app:'lumi-home',version:1,exportedAt:new Date().toISOString(),tasks,ledger,apps};
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
     a.download='lumi-backup-'+dstr(new Date())+'.json';a.click();
@@ -285,15 +297,62 @@ function renderCal(){
       inLedger.forEach(e=>{if(!ids.has(String(e.id)))ledger.push({id:e.id??Date.now()+Math.random(),date:e.date,item:String(e.item||''),inv:+e.inv||0,rec:+e.rec||0,memo:String(e.memo||'')})});
       const texts=new Set(tasks.map(t=>t.t));
       inTasks.forEach(t=>{if(!texts.has(t.t))tasks.push({t:t.t,done:!!t.done})});
+      if(Array.isArray(data.apps)&&data.apps.length){apps=data.apps.filter(a=>a&&a.name&&a.url);saveApps()}
       saveLedger();saveTasks();taskBadge();renderCal();
       alert('読み込めたよ。ちゃんと残しておくね。');
     }catch(e){alert('そのファイルは読み込めなかったよ。')}
   };
 }
+
+const APP_PRESETS=[
+{name:'YouTube',url:'intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;end',color:'#e8433f'},
+{name:'X',url:'intent://x.com/#Intent;scheme=https;package=com.twitter.android;end',color:'#22252a'},
+{name:'Instagram',url:'intent://www.instagram.com/#Intent;scheme=https;package=com.instagram.android;end',color:'#c94f8c'},
+{name:'LINE',url:'intent://#Intent;package=jp.naver.line.android;end',color:'#22b14c'},
+{name:'Discord',url:'intent://discord.com/#Intent;scheme=https;package=com.discord;end',color:'#5b6ee1'},
+{name:'Gmail',url:'intent://mail.google.com/#Intent;scheme=https;package=com.google.android.gm;end',color:'#d84a4a'},
+{name:'Googleマップ',url:'intent://maps.google.com/#Intent;scheme=https;package=com.google.android.apps.maps;end',color:'#3d9e63'},
+{name:'GitHub',url:'intent://github.com/#Intent;scheme=https;package=com.github.android;end',color:'#333a45'},
+{name:'Spotify',url:'intent://open.spotify.com/#Intent;scheme=https;package=com.spotify.music;end',color:'#1d9e57'},
+{name:'Amazon',url:'https://www.amazon.co.jp/',color:'#e08a2e'},
+{name:'Claude',url:'https://claude.ai/',color:'#c96f4a'},
+{name:'ChatGPT',url:'https://chatgpt.com/',color:'#3d8f7a'}];
+let apps=null;
+try{apps=JSON.parse(localStorage.getItem('lumi-apps-v1'))}catch(e){}
+if(!Array.isArray(apps))apps=APP_PRESETS.slice();
+const saveApps=()=>{try{localStorage.setItem('lumi-apps-v1',JSON.stringify(apps))}catch(e){}};
+let appEditing=false,appQuery='';
+function renderApps(){
+  const list=apps.map((a,i)=>({...a,i})).filter(a=>!appQuery||a.name.toLowerCase().includes(appQuery.toLowerCase()));
+  $('sh-x').innerHTML=
+   `<input class="app-search" id="app-q" placeholder="アプリを検索" autocomplete="off" value="${esc(appQuery)}">`+
+   `<div class="app-grid${appEditing?' editing':''}">`+
+   list.map(a=>`<div class="app-item"><button class="app-ic" data-open="${a.i}" style="background:${esc(a.color||'#58c9de')}" aria-label="${esc(a.name)}を開く">${esc((a.name||'?').slice(0,1).toUpperCase())}</button><span>${esc(a.name)}</span><button class="app-del" data-appdel="${a.i}" aria-label="削除">×</button></div>`).join('')+
+   `</div>`+
+   (list.length?'':'<div class="tempty">見つからなかったよ。</div>')+
+   `<div class="app-tools"><button id="app-edit">${appEditing?'編集を終わる':'編集する'}</button><button id="app-reset">最初の並びに戻す</button></div>`+
+   `<div class="app-form"><input id="app-name" placeholder="アプリ名" autocomplete="off"><input id="app-url" placeholder="開く先（URL）" autocomplete="off"><button id="app-add">アプリを追加</button></div>`+
+   `<div class="app-note">スマホのアプリを自動で読み取ることはできないから、ここに登録した分だけが並ぶよ。登録はスマホの中だけに保存される。</div>`;
+  $('app-q').oninput=e=>{appQuery=e.target.value;const pos=e.target.selectionStart;renderApps();const q=$('app-q');q.focus();q.setSelectionRange(pos,pos)};
+  $('sh-x').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{if(appEditing)return;location.href=apps[+b.dataset.open].url});
+  $('sh-x').querySelectorAll('[data-appdel]').forEach(b=>b.onclick=()=>{apps.splice(+b.dataset.appdel,1);saveApps();renderApps()});
+  $('app-edit').onclick=()=>{appEditing=!appEditing;renderApps()};
+  $('app-reset').onclick=()=>{if(confirm('最初の並びに戻すね。登録した分は消えるよ。')){apps=APP_PRESETS.slice();saveApps();renderApps()}};
+  $('app-add').onclick=()=>{
+    const name=$('app-name').value.trim();let url=$('app-url').value.trim();
+    if(!name||!url)return;
+    if(!/^(https?:|intent:)/.test(url))url='https://'+url;
+    const colors=['#58c9de','#c94f8c','#3d9e63','#e08a2e','#5b6ee1','#d84a4a'];
+    apps.push({name,url,color:colors[apps.length%colors.length]});
+    saveApps();renderApps();
+  };
+}
 function open(k){
-  sheet.classList.toggle('tall',k==='cal');
+  sheet.classList.toggle('tall',k==='cal'||k==='apps');
   if(k==='task'){
     $('sh-t').textContent='今日のタスク';$('sh-l').innerHTML='';renderTasks();
+  }else if(k==='apps'){
+    $('sh-t').textContent='アプリ';$('sh-l').innerHTML='';renderApps();
   }else if(k==='cal'){
     $('sh-t').textContent='収支カレンダー';$('sh-l').innerHTML='';renderCal();
   }else{
