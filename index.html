@@ -101,6 +101,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .cal-totals span{display:block;font-size:12px;color:var(--soft);font-weight:700}
 .cal-totals b{display:block;font-size:15px;margin-top:3px}
 .cal-totals small{display:block;font-size:11px;color:var(--soft);margin-top:2px}
+.cal-hint{color:var(--soft);font-size:12px;text-align:center;margin-top:10px}
+.cal-backdrop{position:fixed;inset:0;background:rgba(10,14,24,.45);z-index:40;display:grid;align-items:end}
+.cal-modal{background:rgba(255,250,243,.98);border-radius:28px 28px 0 0;padding:18px 20px 26px;max-height:88dvh;overflow:auto;position:relative}
+.cal-modal .grab{width:44px;height:5px;border-radius:3px;background:#cdbfa9;margin:0 auto 12px}
+.cal-modal h3{margin:0 0 8px;font-size:18px}
+.cal-x{position:absolute;right:14px;top:10px;width:44px;height:44px;border-radius:50%;font-size:22px;color:var(--soft)}
+
 .backup{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .backup button{padding:11px 8px;border-radius:12px;background:rgba(255,255,255,.75);font-weight:700;font-size:13px;color:var(--ink)}
 .backup-note{grid-column:1/-1;font-size:11px;color:var(--soft);text-align:center}
@@ -209,6 +216,7 @@ const yen=n=>(n<0?'-':'')+Math.abs(n).toLocaleString('ja-JP');
 const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 let calCursor=new Date();calCursor.setDate(1);
 let calSel=dstr(new Date());
+let calFormOpen=false;
 function sumOf(list){return list.reduce((a,e)=>({inv:a.inv+(+e.inv||0),rec:a.rec+(+e.rec||0)}),{inv:0,rec:0})}
 function renderCal(){
   const y=calCursor.getFullYear(),m=calCursor.getMonth();
@@ -229,26 +237,34 @@ function renderCal(){
   const monthList=ledger.filter(e=>e.date.startsWith(y+'-'+String(m+1).padStart(2,'0')));
   const yearList=ledger.filter(e=>e.date.startsWith(String(y)));
   const tot=(label,list)=>{const t=sumOf(list),n=t.rec-t.inv;return `<div><span>${label}</span><b class="${n>=0?'pos':'neg'}">${n>0?'+':''}${yen(n)}</b><small>投資 ${yen(t.inv)} / 回収 ${yen(t.rec)}</small></div>`};
+  const modal=calFormOpen?
+   `<div class="cal-backdrop" id="cal-backdrop"><div class="cal-modal"><div class="grab"></div><button class="cal-x" id="cal-x" aria-label="閉じる">×</button><h3>${sm}月${sd}日(${dow})</h3>`+
+   `<div class="cal-sum"><span>投資 <b>${yen(ss.inv)}</b></span><span>回収 <b>${yen(ss.rec)}</b></span><span>収支 <b class="${snet>=0?'pos':'neg'}">${snet>0?'+':''}${yen(snet)}</b></span></div>`+
+   selEntries.map(e=>`<div class="cal-entry"><span class="grow">${esc(e.item||'（項目なし）')}${e.memo?`<small>${esc(e.memo)}</small>`:''}<small>投資 ${yen(+e.inv||0)} / 回収 ${yen(+e.rec||0)}</small></span><b class="${(+e.rec||0)-(+e.inv||0)>=0?'pos':'neg'}">${(+e.rec||0)-(+e.inv||0)>0?'+':''}${yen((+e.rec||0)-(+e.inv||0))}</b><button class="tdel" data-ledel="${e.id}" aria-label="削除">×</button></div>`).join('')+
+   `<div class="cal-form"><input class="full" id="le-item" placeholder="項目" autocomplete="off"><input id="le-inv" placeholder="投資" inputmode="numeric" autocomplete="off"><input id="le-rec" placeholder="回収" inputmode="numeric" autocomplete="off"><input class="full" id="le-memo" placeholder="メモ" autocomplete="off"><button class="cal-save" id="le-save">この日に記録する</button></div></div></div>`
+   :'';
   $('sh-x').innerHTML=
    `<div class="cal-head"><button class="cal-nav" id="cal-prev" aria-label="前の月">‹</button><strong>${y}年${m+1}月</strong><button class="cal-nav" id="cal-next" aria-label="次の月">›</button></div>`+
    `<div class="cal-grid">${'日月火水木金土'.split('').map((w,i)=>`<div class="cal-dow${i===0?' sun':i===6?' sat':''}">${w}</div>`).join('')}${cells}</div>`+
-   `<div class="cal-detail"><h3>${sm}月${sd}日(${dow})</h3>`+
-   `<div class="cal-sum"><span>投資 <b>${yen(ss.inv)}</b></span><span>回収 <b>${yen(ss.rec)}</b></span><span>収支 <b class="${snet>=0?'pos':'neg'}">${snet>0?'+':''}${yen(snet)}</b></span></div>`+
-   selEntries.map(e=>`<div class="cal-entry"><span class="grow">${esc(e.item||'（項目なし）')}${e.memo?`<small>${esc(e.memo)}</small>`:''}<small>投資 ${yen(+e.inv||0)} / 回収 ${yen(+e.rec||0)}</small></span><b class="${(+e.rec||0)-(+e.inv||0)>=0?'pos':'neg'}">${(+e.rec||0)-(+e.inv||0)>0?'+':''}${yen((+e.rec||0)-(+e.inv||0))}</b><button class="tdel" data-ledel="${e.id}" aria-label="削除">×</button></div>`).join('')+
-   `<div class="cal-form"><input class="full" id="le-item" placeholder="項目" autocomplete="off"><input id="le-inv" placeholder="投資" inputmode="numeric" autocomplete="off"><input id="le-rec" placeholder="回収" inputmode="numeric" autocomplete="off"><input class="full" id="le-memo" placeholder="メモ" autocomplete="off"><button class="cal-save" id="le-save">この日に記録する</button></div></div>`+
+   `<div class="cal-hint">日付をタップすると、その日の収支を記録できるよ</div>`+
    `<div class="cal-totals">${tot('月間',monthList)}${tot('年間',yearList)}${tot('累計',ledger)}</div>`+
-   `<div class="backup"><button id="bk-save">バックアップを保存</button><button id="bk-load">バックアップを読み込む</button><span class="backup-note">タスクと収支をファイルに保存するよ。記録は外に出ない。</span><input type="file" id="bk-file" accept=".json,application/json" hidden></div>`;
+   `<div class="backup"><button id="bk-save">バックアップを保存</button><button id="bk-load">バックアップを読み込む</button><span class="backup-note">タスクと収支をファイルに保存するよ。記録は外に出ない。</span><input type="file" id="bk-file" accept=".json,application/json" hidden></div>`+
+   modal;
   $('cal-prev').onclick=()=>{calCursor.setMonth(calCursor.getMonth()-1);renderCal()};
   $('cal-next').onclick=()=>{calCursor.setMonth(calCursor.getMonth()+1);renderCal()};
-  $('sh-x').querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{calSel=b.dataset.day;const d=new Date(calSel+'T00:00:00');if(d.getMonth()!==m||d.getFullYear()!==y)calCursor=new Date(d.getFullYear(),d.getMonth(),1);renderCal()});
-  $('sh-x').querySelectorAll('[data-ledel]').forEach(b=>b.onclick=()=>{ledger=ledger.filter(e=>String(e.id)!==b.dataset.ledel);saveLedger();renderCal()});
-  $('le-save').onclick=()=>{
-    const inv=parseInt(($('le-inv').value||'').replace(/[^0-9]/g,''),10)||0;
-    const rec=parseInt(($('le-rec').value||'').replace(/[^0-9]/g,''),10)||0;
-    if(!inv&&!rec)return;
-    ledger.push({id:Date.now(),date:calSel,item:$('le-item').value.trim(),inv,rec,memo:$('le-memo').value.trim()});
-    saveLedger();renderCal();
-  };
+  $('sh-x').querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{calSel=b.dataset.day;calFormOpen=true;const d=new Date(calSel+'T00:00:00');if(d.getMonth()!==m||d.getFullYear()!==y)calCursor=new Date(d.getFullYear(),d.getMonth(),1);renderCal()});
+  if(calFormOpen){
+    $('cal-x').onclick=()=>{calFormOpen=false;renderCal()};
+    $('cal-backdrop').onclick=e=>{if(e.target.id==='cal-backdrop'){calFormOpen=false;renderCal()}};
+    $('sh-x').querySelectorAll('[data-ledel]').forEach(b=>b.onclick=()=>{ledger=ledger.filter(e=>String(e.id)!==b.dataset.ledel);saveLedger();renderCal()});
+    $('le-save').onclick=()=>{
+      const inv=parseInt(($('le-inv').value||'').replace(/[^0-9]/g,''),10)||0;
+      const rec=parseInt(($('le-rec').value||'').replace(/[^0-9]/g,''),10)||0;
+      if(!inv&&!rec)return;
+      ledger.push({id:Date.now(),date:calSel,item:$('le-item').value.trim(),inv,rec,memo:$('le-memo').value.trim()});
+      saveLedger();renderCal();
+    };
+  }
   $('bk-save').onclick=()=>{
     const data={app:'lumi-home',version:1,exportedAt:new Date().toISOString(),tasks,ledger};
     const a=document.createElement('a');
