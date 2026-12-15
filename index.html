@@ -305,21 +305,22 @@ function renderCal(){
 }
 
 const APP_PRESETS=[
-{name:'YouTube',url:'intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;end',color:'#e8433f'},
-{name:'X',url:'intent://x.com/#Intent;scheme=https;package=com.twitter.android;end',color:'#22252a'},
-{name:'Instagram',url:'intent://www.instagram.com/#Intent;scheme=https;package=com.instagram.android;end',color:'#c94f8c'},
-{name:'LINE',url:'intent://#Intent;package=jp.naver.line.android;end',color:'#22b14c'},
-{name:'Discord',url:'intent://discord.com/#Intent;scheme=https;package=com.discord;end',color:'#5b6ee1'},
-{name:'Gmail',url:'intent://mail.google.com/#Intent;scheme=https;package=com.google.android.gm;end',color:'#d84a4a'},
-{name:'Googleマップ',url:'intent://maps.google.com/#Intent;scheme=https;package=com.google.android.apps.maps;end',color:'#3d9e63'},
-{name:'GitHub',url:'intent://github.com/#Intent;scheme=https;package=com.github.android;end',color:'#333a45'},
-{name:'Spotify',url:'intent://open.spotify.com/#Intent;scheme=https;package=com.spotify.music;end',color:'#1d9e57'},
+{name:'YouTube',url:'intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=https%3A%2F%2Fwww.youtube.com%2F;end',color:'#e8433f'},
+{name:'X',url:'intent://x.com/#Intent;scheme=https;package=com.twitter.android;S.browser_fallback_url=https%3A%2F%2Fx.com%2F;end',color:'#22252a'},
+{name:'Instagram',url:'intent://www.instagram.com/#Intent;scheme=https;package=com.instagram.android;S.browser_fallback_url=https%3A%2F%2Fwww.instagram.com%2F;end',color:'#c94f8c'},
+{name:'LINE',url:'intent://nv/home#Intent;scheme=line;package=jp.naver.line.android;S.browser_fallback_url=https%3A%2F%2Fline.me%2F;end',color:'#22b14c'},
+{name:'Discord',url:'intent://discord.com/#Intent;scheme=https;package=com.discord;S.browser_fallback_url=https%3A%2F%2Fdiscord.com%2F;end',color:'#5b6ee1'},
+{name:'Gmail',url:'intent://mail.google.com/#Intent;scheme=https;package=com.google.android.gm;S.browser_fallback_url=https%3A%2F%2Fmail.google.com%2F;end',color:'#d84a4a'},
+{name:'Googleマップ',url:'intent://maps.google.com/#Intent;scheme=https;package=com.google.android.apps.maps;S.browser_fallback_url=https%3A%2F%2Fmaps.google.com%2F;end',color:'#3d9e63'},
+{name:'GitHub',url:'intent://github.com/#Intent;scheme=https;package=com.github.android;S.browser_fallback_url=https%3A%2F%2Fgithub.com%2F;end',color:'#333a45'},
+{name:'Spotify',url:'intent://open.spotify.com/#Intent;scheme=https;package=com.spotify.music;S.browser_fallback_url=https%3A%2F%2Fopen.spotify.com%2F;end',color:'#1d9e57'},
 {name:'Amazon',url:'https://www.amazon.co.jp/',color:'#e08a2e'},
 {name:'Claude',url:'https://claude.ai/',color:'#c96f4a'},
 {name:'ChatGPT',url:'https://chatgpt.com/',color:'#3d8f7a'}];
 let apps=null;
 try{apps=JSON.parse(localStorage.getItem('lumi-apps-v1'))}catch(e){}
 if(!Array.isArray(apps))apps=APP_PRESETS.slice();
+else{const oldUrls={'intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;end':1,'intent://x.com/#Intent;scheme=https;package=com.twitter.android;end':1,'intent://www.instagram.com/#Intent;scheme=https;package=com.instagram.android;end':1,'intent://#Intent;package=jp.naver.line.android;end':1,'intent://discord.com/#Intent;scheme=https;package=com.discord;end':1,'intent://mail.google.com/#Intent;scheme=https;package=com.google.android.gm;end':1,'intent://maps.google.com/#Intent;scheme=https;package=com.google.android.apps.maps;end':1,'intent://github.com/#Intent;scheme=https;package=com.github.android;end':1,'intent://open.spotify.com/#Intent;scheme=https;package=com.spotify.music;end':1};const presetByName=Object.fromEntries(APP_PRESETS.map(a=>[a.name,a.url]));let migrated=false;apps.forEach(a=>{if(oldUrls[a.url]&&presetByName[a.name]){a.url=presetByName[a.name];migrated=true}});if(migrated)try{localStorage.setItem('lumi-apps-v1',JSON.stringify(apps))}catch(e){}}
 const saveApps=()=>{try{localStorage.setItem('lumi-apps-v1',JSON.stringify(apps))}catch(e){}};
 let appEditing=false,appQuery='';
 function renderApps(){
