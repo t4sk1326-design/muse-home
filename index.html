@@ -36,7 +36,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .bokeh{position:absolute;inset:0;background:radial-gradient(circle at 88% 22%,rgba(255,255,230,.6) 0 3px,transparent 6px),radial-gradient(circle at 70% 10%,rgba(255,255,230,.6) 0 2px,transparent 5px),radial-gradient(circle at 10% 50%,rgba(255,220,160,.5) 0 3px,transparent 7px);pointer-events:none}
 /* character */
 .chara{position:absolute;left:50%;bottom:0;transform:translateX(-46%);width:82%;height:58%;display:grid;place-items:end center}
-.chara img{width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 6px 18px rgba(80,60,40,.18))}
+.chara img{width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 6px 18px rgba(80,60,40,.18));transition:opacity .3s}
+.chara img.fade{opacity:0}
 /* widgets */
 .glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--line);box-shadow:0 8px 24px rgba(120,90,50,.16)}
 .clock{position:absolute;left:4%;top:3.5%;width:47%;padding:3.2cqh 5cqw 2.6cqh;border-radius:26px}
@@ -79,7 +80,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   </div>
 
   <button class="chara" id="chara" aria-label="ルミに話しかける">
-    <img src="lumi.webp" alt="ルミ">
+    <img id="chara-img" src="lumi.webp" alt="ルミ">
   </button>
 
   <section class="clock glass" aria-label="時計">
@@ -165,11 +166,27 @@ function tick(){
 tick();setInterval(tick,1000);
 
 const H=d=>d.getHours();
-const lines=['おかえり。今日もちゃんと進んでたね','少し休もう。続きはわたしが覚えておく','焦らなくていい。ひとつずつ、ね','ノイズは消しておく。集中していいよ','……べつに、ずっと見てたわけじゃない。ちょっとだけ','終わったら、星でも見に行こうか'];
-let li=0;
+const lines=[
+{t:'おかえり。今日もちゃんと進んでたね',img:'lumi.webp'},
+{t:'少し休もう。続きはわたしが覚えておく',img:'lumi-anshin.webp'},
+{t:'焦らなくていい。ひとつずつ、ね',img:'lumi-hotto.webp'},
+{t:'ノイズは消しておく。集中していいよ',img:'lumi-shuchu.webp'},
+{t:'……べつに、ずっと見てたわけじゃない。ちょっとだけ',img:'lumi-terewarai.webp'},
+{t:'終わったら、星でも見に行こうか',img:'lumi-uttori.webp'},
+{t:'おはよう。ひとつずつ、ね',img:'lumi-kyomi.webp'},
+{t:'遅くまで、ちゃんと進んでたね',img:'lumi-nemui.webp'}];
+lines.forEach(l=>{const i=new Image();i.src=l.img});
+const hour=new Date().getHours();
+let li=hour>=5&&hour<11?6:(hour>=23||hour<5?7:0);
+const cimg=$('chara-img');
+function show(){
+  $('bubble').textContent=lines[li].t;
+  if(!cimg.src.endsWith(lines[li].img)){cimg.classList.add('fade');setTimeout(()=>{cimg.src=lines[li].img;cimg.onload=()=>cimg.classList.remove('fade');setTimeout(()=>cimg.classList.remove('fade'),350)},300)}
+}
+show();
 function say(){
   const b=$('bubble');b.classList.add('fade');
-  setTimeout(()=>{li=(li+1)%lines.length;b.textContent=lines[li];b.classList.remove('fade')},300);
+  setTimeout(()=>{li=(li+1)%lines.length;show();b.classList.remove('fade')},300);
 }
 $('bubble').onclick=say;setInterval(say,30000);
 
