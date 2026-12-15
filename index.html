@@ -313,7 +313,16 @@ $('bubble').onclick=say;setInterval(say,30000);
 
 const ch=$('chara');
 ch.onclick=say;
-try{if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(reloaded||sessionStorage.getItem('lumi-sw-reloaded'))return;
+    reloaded=true;sessionStorage.setItem('lumi-sw-reloaded','1');location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
+}
+}catch(e){}
 }
 </script>
 </body>
