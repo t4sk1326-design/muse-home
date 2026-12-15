@@ -71,6 +71,37 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .tmeta{color:var(--soft);font-size:13px;margin:-4px 0 12px}
 .tempty{background:#fff;border-radius:16px;padding:16px;font-size:15px;color:var(--soft);margin-bottom:10px}
 .tclear{color:var(--soft);font-size:13px;padding:8px 4px;text-decoration:underline}
+.sheet.tall{max-height:94%}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-head strong{font-size:18px}
+.cal-nav{width:40px;height:40px;border-radius:50%;background:#fff;font-size:18px;color:var(--ink);box-shadow:0 2px 8px rgba(80,60,40,.12)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-dow{text-align:center;font-size:12px;font-weight:700;color:var(--soft);padding:4px 0}
+.cal-dow.sun{color:#d84a4a}.cal-dow.sat{color:#4a7ad8}
+.cal-cell{position:relative;min-height:52px;border-radius:12px;background:rgba(255,255,255,.65);padding:5px 2px 3px;text-align:center;font-size:15px;font-weight:700;color:var(--ink)}
+.cal-cell.dim{opacity:.35}
+.cal-cell.today{background:#fdf0d5;box-shadow:inset 0 0 0 2px #e8c97a}
+.cal-cell.sel{box-shadow:inset 0 0 0 2px var(--mint)}
+.cal-cell.sun .d{color:#d84a4a}.cal-cell.sat .d{color:#4a7ad8}
+.cal-net{display:block;font-size:10px;font-weight:700;margin-top:2px;letter-spacing:-.02em}
+.pos{color:#1d9e57}.neg{color:#d84a4a}
+.cal-detail{margin-top:14px;background:#fff;border-radius:16px;padding:14px}
+.cal-detail h3{margin:0 0 8px;font-size:16px}
+.cal-sum{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-bottom:10px}
+.cal-sum b{color:var(--ink);font-size:15px}
+.cal-entry{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #f0e7d6;font-size:14px}
+.cal-entry .grow{flex:1;min-width:0}
+.cal-entry small{display:block;color:var(--soft);font-size:12px}
+.cal-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.cal-form input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid #ddd2bd;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
+.cal-form .full{grid-column:1/-1}
+.cal-save{grid-column:1/-1;padding:12px;border-radius:12px;background:var(--mint);color:#fff;font-weight:700;font-size:15px}
+.cal-totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.cal-totals div{background:rgba(255,255,255,.7);border-radius:14px;padding:10px;text-align:center}
+.cal-totals span{display:block;font-size:12px;color:var(--soft);font-weight:700}
+.cal-totals b{display:block;font-size:15px;margin-top:3px}
+.cal-totals small{display:block;font-size:11px;color:var(--soft);margin-top:2px}
+
 .note{position:absolute;right:4%;top:4.5%;font-size:11px;color:rgba(60,50,40,.55)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -121,7 +152,6 @@ apps:'<rect x="3" y="14" width="7" height="7" rx="1.5"/><circle cx="17.5" cy="17
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 
 const D={
-plan:['今日の予定',[['10:00 デザインレビュー','オンライン'],['13:30 ランチ','駅前のカフェ'],['19:00 ジム','30分だけでもOK']]],
 job:['ジョブ進捗',[['ホーム画面のプロトタイプ','進行中',72],['データ整理','完了',100],['週次レポート','待機中',10]]],
 news:['ニュース',[['新しいテーマが追加されました','2時間前'],['今週のおすすめアイデア','昨日']]],
 req:['新規依頼',[['何をお願いしますか？','ここから依頼を作成できます']]],
@@ -132,7 +162,7 @@ note:['ノート',[['最近のノート','3件']]],
 idea:['アイデア',[['ひらめきメモ','5件']]],
 apps:['アプリ',[['すべてのアプリ','一覧がここに入ります']]]
 };
-const L=[['plan','cal','予定'],['job','job','ジョブ進捗',3],['news','news','ニュース'],['req','send','新規依頼']];
+const L=[['cal','cal','カレンダー'],['job','job','ジョブ進捗',3],['news','news','ニュース'],['req','send','新規依頼']];
 const R=[['login','login','ログイン'],['set','gear','設定']];
 const T=[['chat','chat','チャット'],['note','note','ノート'],['idea','idea','アイデア'],['task','task','タスク'],['apps','apps','アプリ']];
 const btn=([id,ic,t,b])=>`<button class="btn" data-k="${id}"><span class="ic glass">${svg(ic)}${b?`<span class="badge">${b}</span>`:''}</span>${t}</button>`;
@@ -168,9 +198,60 @@ function renderTasks(){
   const c=$('t-clear');if(c)c.onclick=()=>{tasks=tasks.filter(t=>!t.done);saveTasks();renderTasks();taskBadge()};
 }
 taskBadge();
+
+let ledger=[];
+try{ledger=JSON.parse(localStorage.getItem('lumi-ledger-v1'))||[]}catch(e){ledger=[]}
+const saveLedger=()=>{try{localStorage.setItem('lumi-ledger-v1',JSON.stringify(ledger))}catch(e){}};
+const yen=n=>(n<0?'-':'')+Math.abs(n).toLocaleString('ja-JP');
+const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let calCursor=new Date();calCursor.setDate(1);
+let calSel=dstr(new Date());
+function sumOf(list){return list.reduce((a,e)=>({inv:a.inv+(+e.inv||0),rec:a.rec+(+e.rec||0)}),{inv:0,rec:0})}
+function renderCal(){
+  const y=calCursor.getFullYear(),m=calCursor.getMonth();
+  const first=new Date(y,m,1),start=new Date(y,m,1-first.getDay());
+  const today=dstr(new Date());
+  let cells='';
+  for(let i=0;i<42;i++){
+    const d=new Date(start);d.setDate(start.getDate()+i);
+    const ds=dstr(d),dayEntries=ledger.filter(e=>e.date===ds);
+    const net=dayEntries.reduce((a,e)=>a+(+e.rec||0)-(+e.inv||0),0);
+    const cls=['cal-cell',d.getMonth()!==m?'dim':'',ds===today?'today':'',ds===calSel?'sel':'',d.getDay()===0?'sun':d.getDay()===6?'sat':''].join(' ');
+    cells+=`<button class="${cls}" data-day="${ds}"><span class="d">${d.getDate()}</span>${dayEntries.length?`<span class="cal-net ${net>=0?'pos':'neg'}">${net>0?'+':''}${yen(net)}</span>`:''}</button>`;
+  }
+  const selEntries=ledger.filter(e=>e.date===calSel);
+  const ss=sumOf(selEntries),snet=ss.rec-ss.inv;
+  const [sy,sm,sd]=calSel.split('-').map(Number);
+  const dow='日月火水木金土'[new Date(sy,sm-1,sd).getDay()];
+  const monthList=ledger.filter(e=>e.date.startsWith(y+'-'+String(m+1).padStart(2,'0')));
+  const yearList=ledger.filter(e=>e.date.startsWith(String(y)));
+  const tot=(label,list)=>{const t=sumOf(list),n=t.rec-t.inv;return `<div><span>${label}</span><b class="${n>=0?'pos':'neg'}">${n>0?'+':''}${yen(n)}</b><small>投資 ${yen(t.inv)} / 回収 ${yen(t.rec)}</small></div>`};
+  $('sh-x').innerHTML=
+   `<div class="cal-head"><button class="cal-nav" id="cal-prev" aria-label="前の月">‹</button><strong>${y}年${m+1}月</strong><button class="cal-nav" id="cal-next" aria-label="次の月">›</button></div>`+
+   `<div class="cal-grid">${'日月火水木金土'.split('').map((w,i)=>`<div class="cal-dow${i===0?' sun':i===6?' sat':''}">${w}</div>`).join('')}${cells}</div>`+
+   `<div class="cal-detail"><h3>${sm}月${sd}日(${dow})</h3>`+
+   `<div class="cal-sum"><span>投資 <b>${yen(ss.inv)}</b></span><span>回収 <b>${yen(ss.rec)}</b></span><span>収支 <b class="${snet>=0?'pos':'neg'}">${snet>0?'+':''}${yen(snet)}</b></span></div>`+
+   selEntries.map(e=>`<div class="cal-entry"><span class="grow">${esc(e.item||'（項目なし）')}${e.memo?`<small>${esc(e.memo)}</small>`:''}<small>投資 ${yen(+e.inv||0)} / 回収 ${yen(+e.rec||0)}</small></span><b class="${(+e.rec||0)-(+e.inv||0)>=0?'pos':'neg'}">${(+e.rec||0)-(+e.inv||0)>0?'+':''}${yen((+e.rec||0)-(+e.inv||0))}</b><button class="tdel" data-ledel="${e.id}" aria-label="削除">×</button></div>`).join('')+
+   `<div class="cal-form"><input class="full" id="le-item" placeholder="項目" autocomplete="off"><input id="le-inv" placeholder="投資" inputmode="numeric" autocomplete="off"><input id="le-rec" placeholder="回収" inputmode="numeric" autocomplete="off"><input class="full" id="le-memo" placeholder="メモ" autocomplete="off"><button class="cal-save" id="le-save">この日に記録する</button></div></div>`+
+   `<div class="cal-totals">${tot('月間',monthList)}${tot('年間',yearList)}${tot('累計',ledger)}</div>`;
+  $('cal-prev').onclick=()=>{calCursor.setMonth(calCursor.getMonth()-1);renderCal()};
+  $('cal-next').onclick=()=>{calCursor.setMonth(calCursor.getMonth()+1);renderCal()};
+  $('sh-x').querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{calSel=b.dataset.day;const d=new Date(calSel+'T00:00:00');if(d.getMonth()!==m||d.getFullYear()!==y)calCursor=new Date(d.getFullYear(),d.getMonth(),1);renderCal()});
+  $('sh-x').querySelectorAll('[data-ledel]').forEach(b=>b.onclick=()=>{ledger=ledger.filter(e=>String(e.id)!==b.dataset.ledel);saveLedger();renderCal()});
+  $('le-save').onclick=()=>{
+    const inv=parseInt(($('le-inv').value||'').replace(/[^0-9]/g,''),10)||0;
+    const rec=parseInt(($('le-rec').value||'').replace(/[^0-9]/g,''),10)||0;
+    if(!inv&&!rec)return;
+    ledger.push({id:Date.now(),date:calSel,item:$('le-item').value.trim(),inv,rec,memo:$('le-memo').value.trim()});
+    saveLedger();renderCal();
+  };
+}
 function open(k){
+  sheet.classList.toggle('tall',k==='cal');
   if(k==='task'){
     $('sh-t').textContent='今日のタスク';$('sh-l').innerHTML='';renderTasks();
+  }else if(k==='cal'){
+    $('sh-t').textContent='収支カレンダー';$('sh-l').innerHTML='';renderCal();
   }else{
     const [t,items]=D[k];$('sh-t').textContent=t;$('sh-x').innerHTML='';
     $('sh-l').innerHTML=items.map(([a,b,p])=>`<li><strong>${a}</strong><span>${b}</span>${p!=null?`<div class="bar"><b style="width:${p}%"></b></div>`:''}</li>`).join('');
