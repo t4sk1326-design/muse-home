@@ -58,6 +58,19 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .sheet li span{color:var(--soft);font-size:13px}
 .bar{height:8px;border-radius:4px;background:#eee3d2;overflow:hidden}.bar b{display:block;height:100%;background:var(--mint);border-radius:4px}
 .sheet .close{position:absolute;right:14px;top:10px;width:44px;height:44px;border-radius:50%;font-size:22px;color:var(--soft)}
+.tab{position:relative}
+.trow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:10px 12px;margin-bottom:10px}
+.tcheck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--mint);color:#fff;font-size:15px;line-height:1;display:grid;place-items:center}
+.tcheck.done{background:var(--mint)}
+.ttext{flex:1;font-size:15px;word-break:break-word}
+.ttext.done{text-decoration:line-through;color:var(--soft)}
+.tdel{flex:none;width:32px;height:32px;border-radius:50%;color:var(--soft);font-size:18px}
+.tadd{display:flex;gap:8px;margin-top:4px}
+.tadd input{flex:1;min-width:0;padding:12px 14px;border-radius:14px;border:1px solid #ddd2bd;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
+.tadd button{flex:none;padding:12px 18px;border-radius:14px;background:var(--mint);color:#fff;font-weight:700;font-size:15px}
+.tmeta{color:var(--soft);font-size:13px;margin:-4px 0 12px}
+.tempty{background:#fff;border-radius:16px;padding:16px;font-size:15px;color:var(--soft);margin-bottom:10px}
+.tclear{color:var(--soft);font-size:13px;padding:8px 4px;text-decoration:underline}
 .note{position:absolute;right:4%;top:4.5%;font-size:11px;color:rgba(60,50,40,.55)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -85,7 +98,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
   <section class="sheet glass" id="sheet" aria-live="polite">
     <div class="grab"></div><button class="close" id="close" aria-label="閉じる">×</button>
-    <h2 id="sh-t"></h2><ul id="sh-l"></ul>
+    <h2 id="sh-t"></h2><ul id="sh-l"></ul><div id="sh-x"></div>
   </section>
 </main>
 
@@ -112,17 +125,15 @@ plan:['今日の予定',[['10:00 デザインレビュー','オンライン'],['
 job:['ジョブ進捗',[['ホーム画面のプロトタイプ','進行中',72],['データ整理','完了',100],['週次レポート','待機中',10]]],
 news:['ニュース',[['新しいテーマが追加されました','2時間前'],['今週のおすすめアイデア','昨日']]],
 req:['新規依頼',[['何をお願いしますか？','ここから依頼を作成できます']]],
-weather:['天気',[['くもりのち晴れ　12℃ / 5℃','降水確率 20%'],['明日　晴れ　14℃ / 6℃','洗濯日和']]],
 login:['ログイン',[['アカウント未接続','ここにログイン画面が入ります']]],
 set:['設定',[['立ち絵','ルミ（正本）'],['ひとことの頻度','30秒ごと'],['キャラ','ルミ（静かに見守る、クールでやさしい子）'],['テーマ','星空']]],
 chat:['チャット',[['ルミと話す','ここに会話画面が入ります']]],
 note:['ノート',[['最近のノート','3件']]],
 idea:['アイデア',[['ひらめきメモ','5件']]],
-task:['タスク',[['今日のタスク','残り4件']]],
 apps:['アプリ',[['すべてのアプリ','一覧がここに入ります']]]
 };
 const L=[['plan','cal','予定'],['job','job','ジョブ進捗',3],['news','news','ニュース'],['req','send','新規依頼']];
-const R=[['weather','sun','天気'],['login','login','ログイン'],['set','gear','設定']];
+const R=[['login','login','ログイン'],['set','gear','設定']];
 const T=[['chat','chat','チャット'],['note','note','ノート'],['idea','idea','アイデア'],['task','task','タスク'],['apps','apps','アプリ']];
 const btn=([id,ic,t,b])=>`<button class="btn" data-k="${id}"><span class="ic glass">${svg(ic)}${b?`<span class="badge">${b}</span>`:''}</span>${t}</button>`;
 const $=s=>document.getElementById(s);
@@ -131,9 +142,39 @@ $('right').innerHTML=R.map(btn).join('');
 $('tabs').innerHTML=T.map(([id,ic,t],i)=>`<button class="tab" role="tab" data-k="${id}" aria-label="${t}" aria-selected="${i==0}">${svg(ic)}</button>`).join('');
 
 const sheet=$('sheet');
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tasks=[];
+try{tasks=JSON.parse(localStorage.getItem('lumi-tasks-v1'))||[]}catch(e){tasks=[]}
+const saveTasks=()=>{try{localStorage.setItem('lumi-tasks-v1',JSON.stringify(tasks))}catch(e){}};
+function taskBadge(){
+  const tab=document.querySelector('.tab[data-k="task"]');if(!tab)return;
+  const left=tasks.filter(t=>!t.done).length;
+  let b=tab.querySelector('.badge');
+  if(left>0){if(!b){b=document.createElement('span');b.className='badge';tab.appendChild(b)}b.textContent=left}
+  else if(b)b.remove();
+}
+function renderTasks(){
+  const left=tasks.filter(t=>!t.done).length;
+  $('sh-x').innerHTML=`<div class="tmeta">残り ${left} 件。ひとつずつ、ね。</div>`+
+    (tasks.length?tasks.map((t,i)=>`<div class="trow"><button class="tcheck${t.done?' done':''}" data-toggle="${i}" aria-label="完了にする">${t.done?'✓':''}</button><span class="ttext${t.done?' done':''}">${esc(t.t)}</span><button class="tdel" data-del="${i}" aria-label="削除">×</button></div>`).join('')
+      :'<div class="tempty">今日の分は終わり。ちゃんと進んでたね。</div>')+
+    `<div class="tadd"><input id="t-in" placeholder="新しいタスクを入力" autocomplete="off"><button id="t-add">追加</button></div>`+
+    (tasks.some(t=>t.done)?'<button class="tclear" id="t-clear">完了したものを消す</button>':'');
+  $('sh-x').querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{tasks[+b.dataset.toggle].done=!tasks[+b.dataset.toggle].done;saveTasks();renderTasks();taskBadge()});
+  $('sh-x').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{tasks.splice(+b.dataset.del,1);saveTasks();renderTasks();taskBadge()});
+  const add=()=>{const v=$('t-in').value.trim();if(!v)return;tasks.push({t:v,done:false});saveTasks();renderTasks();taskBadge();$('t-in').focus()};
+  $('t-add').onclick=add;
+  $('t-in').onkeydown=e=>{if(e.key==='Enter')add()};
+  const c=$('t-clear');if(c)c.onclick=()=>{tasks=tasks.filter(t=>!t.done);saveTasks();renderTasks();taskBadge()};
+}
+taskBadge();
 function open(k){
-  const [t,items]=D[k];$('sh-t').textContent=t;
-  $('sh-l').innerHTML=items.map(([a,b,p])=>`<li><strong>${a}</strong><span>${b}</span>${p!=null?`<div class="bar"><b style="width:${p}%"></b></div>`:''}</li>`).join('');
+  if(k==='task'){
+    $('sh-t').textContent='今日のタスク';$('sh-l').innerHTML='';renderTasks();
+  }else{
+    const [t,items]=D[k];$('sh-t').textContent=t;$('sh-x').innerHTML='';
+    $('sh-l').innerHTML=items.map(([a,b,p])=>`<li><strong>${a}</strong><span>${b}</span>${p!=null?`<div class="bar"><b style="width:${p}%"></b></div>`:''}</li>`).join('');
+  }
   sheet.classList.add('open');
 }
 document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>open(b.dataset.k));
