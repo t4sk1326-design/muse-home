@@ -37,9 +37,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 /* character */
 .chara{position:absolute;left:50%;bottom:0;transform:translateX(-46%);width:82%;height:58%;display:grid;place-items:end center}
 .chara img{width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 6px 18px rgba(80,60,40,.18))}
-.chara svg{width:100%;height:100%}
-.chara .hint{position:absolute;bottom:26%;left:50%;transform:translateX(-50%);font-size:12px;background:rgba(255,255,255,.75);padding:5px 12px;border-radius:99px;white-space:nowrap;color:var(--soft)}
-.chara.has-img .hint{display:none}
 /* widgets */
 .glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--line);box-shadow:0 8px 24px rgba(120,90,50,.16)}
 .clock{position:absolute;left:4%;top:3.5%;width:47%;padding:3.2cqh 5cqw 2.6cqh;border-radius:26px}
@@ -81,11 +78,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div class="mon"></div><div class="desk"></div><div class="bokeh"></div>
   </div>
 
-  <button class="chara has-img" id="chara" aria-label="ルミの画像を選ぶ">
+  <button class="chara" id="chara" aria-label="ルミに話しかける">
     <img src="lumi.webp" alt="ルミ">
-    <span class="hint">タップで立ち絵を変更</span>
   </button>
-  <input type="file" id="file" accept="image/*" hidden>
 
   <section class="clock glass" aria-label="時計">
     <div class="time"><span id="hm">--:--</span><small id="sec">--</small></div>
@@ -130,7 +125,7 @@ news:['ニュース',[['新しいテーマが追加されました','2時間前'
 req:['新規依頼',[['何をお願いしますか？','ここから依頼を作成できます']]],
 weather:['天気',[['くもりのち晴れ　12℃ / 5℃','降水確率 20%'],['明日　晴れ　14℃ / 6℃','洗濯日和']]],
 login:['ログイン',[['アカウント未接続','ここにログイン画面が入ります']]],
-set:['設定',[['立ち絵','ルミ（正本）・キャラをタップで変更'],['ひとことの頻度','30秒ごと'],['キャラ','ルミ（静かに見守る、クールでやさしい子）'],['テーマ','あたたかい部屋']]],
+set:['設定',[['立ち絵','ルミ（正本）'],['ひとことの頻度','30秒ごと'],['キャラ','ルミ（静かに見守る、クールでやさしい子）'],['テーマ','あたたかい部屋']]],
 chat:['チャット',[['ルミと話す','ここに会話画面が入ります']]],
 note:['ノート',[['最近のノート','3件']]],
 idea:['アイデア',[['ひらめきメモ','5件']]],
@@ -178,11 +173,8 @@ function say(){
 }
 $('bubble').onclick=say;setInterval(say,30000);
 
-const ch=$('chara'),f=$('file');
-function setImg(src){ch.querySelector('svg')?.remove();let im=ch.querySelector('img');if(!im){im=document.createElement('img');im.alt='キャラクター';ch.prepend(im)}im.src=src;ch.classList.add('has-img')}
-try{const s=localStorage.getItem('muse-chara');if(s)setImg(s)}catch(e){}
-ch.onclick=()=>f.click();
-f.onchange=()=>{const x=f.files[0];if(!x)return;const r=new FileReader();r.onload=()=>{setImg(r.result);try{localStorage.setItem('muse-chara',r.result)}catch(e){}};r.readAsDataURL(x)};
+const ch=$('chara');
+ch.onclick=say;
 try{if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>
