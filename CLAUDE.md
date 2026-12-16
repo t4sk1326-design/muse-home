@@ -4,7 +4,7 @@
 - 公開リポジトリ: https://github.com/t4sk1326-design/muse-home
 - 配信URL（GitHub Pages）: https://t4sk1326-design.github.io/muse-home/
 - main ブランチのルートがそのまま配信される。push すれば数分で反映。
-- 現在の版: 星空テーマ + タスク + 収支カレンダー（sw.js キャッシュ muse-v38）
+- 現在の版: 星空テーマ + タスク + 収支カレンダー（sw.js キャッシュ muse-v39）
 
 ## ファイル
 - index.html … ホーム画面本体（HTML/CSS/JS すべて1ファイル）
@@ -30,7 +30,8 @@
 - 天気ボタンは削除済み（不要という判断）
 - アプリ一覧（タブ）: PWA版をメインで使うため残す（2026-12-16に一度外して戻した）。
   AndroidのChrome / PWAでは intent:// でアプリ本体、Museの中などではWeb版を開く
-- チャットボタン: 登録した雑談URL（muse.ai/thread/…）をブラウザで開く。
+- チャットボタン: 押すと登録した雑談URL（muse.ai/thread/…）を新しいタブで直接開く。
+  未登録なら登録シート、長押しで開く先の変更シート。
   Museアプリ（com.facebook.aura）はWebからの起動を受け付けない（2026-12-17に
   https・hatch・launcher など10通りを実機で試して全滅）。アプリで開く案は再試行しない
 

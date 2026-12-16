@@ -418,7 +418,7 @@ function chatIntent(u){return u}
 function renderChat(edit){
   let u='';try{u=localStorage.getItem('lumi-chat-url-v1')||''}catch(e){}
   if(u&&!edit){
-    $('sh-x').innerHTML=`<a class="chat-open" href="${esc(chatIntent(u))}">アカリと話す（雑談）</a><div class="chat-note">雑談はブラウザで開くよ（Museアプリはホーム画面からの起動に対応していないため）。</div><button class="chat-change" id="chat-change">開く先を変える</button>`;
+    $('sh-x').innerHTML=`<a class="chat-open" href="${esc(chatIntent(u))}" target="_blank" rel="noopener">アカリと話す（雑談）</a><div class="chat-note">チャットのボタンを押すと、雑談が新しいタブで開くよ。開く先を変えたいときは、チャットのボタンを長押ししてね。</div><button class="chat-change" id="chat-change">開く先を変える</button>`;
         $('chat-change').onclick=()=>renderChat(true);
   }else{
     $('sh-x').innerHTML=`<div class="chat-note">雑談のサイドチャットを直接開くために、そのチャットのURLを一度だけ登録してね。Museで「雑談」を開いて、アドレスバーのURL（muse.ai/thread/…）をコピーして貼るだけ。URLはこの端末の中だけに保存される。</div><div class="chat-form"><input id="chat-url" placeholder="https://muse.ai/thread/…" autocomplete="off" value="${esc(u)}"><button id="chat-save">このチャットを開く先にする</button></div>`;
@@ -451,9 +451,24 @@ function open(k){
   sheet.classList.add('open');
 }
 document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>open(b.dataset.k));
-document.querySelectorAll('button.tab').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('button.tab').forEach(x=>x.setAttribute('aria-selected',x==b));
-  open(b.dataset.k);
+// チャットタブ: 雑談URLが登録済みなら、シートを出さずに新しいタブで直接開く。長押しで開く先の変更シート
+let chatPress=0,chatLong=false;
+document.querySelectorAll('button.tab').forEach(b=>{
+  if(b.dataset.k==='chat'){
+    b.addEventListener('pointerdown',()=>{chatLong=false;clearTimeout(chatPress);chatPress=setTimeout(()=>{chatLong=true;open('chat')},600)});
+    ['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>clearTimeout(chatPress)));
+    b.addEventListener('contextmenu',e=>e.preventDefault());
+  }
+  b.onclick=()=>{
+    document.querySelectorAll('button.tab').forEach(x=>x.setAttribute('aria-selected',x==b));
+    if(b.dataset.k==='chat'){
+      if(chatLong)return;
+      let u='';try{u=localStorage.getItem('lumi-chat-url-v1')||''}catch(e){}
+      if(u&&window.open(u,'_blank','noopener'))return;
+      if(u){location.href=u;return}
+    }
+    open(b.dataset.k);
+  };
 });
 $('close').onclick=()=>sheet.classList.remove('open');
 
