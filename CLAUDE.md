@@ -4,7 +4,7 @@
 - 公開リポジトリ: https://github.com/t4sk1326-design/muse-home
 - 配信URL（GitHub Pages）: https://t4sk1326-design.github.io/muse-home/
 - main ブランチのルートがそのまま配信される。push すれば数分で反映。
-- 現在の版: 星空テーマ + タスク + 収支カレンダー + 新規依頼（sw.js キャッシュ muse-v48）
+- 現在の版: 星空テーマ + タスク + 収支カレンダー + 新規依頼（sw.js キャッシュ muse-v49）
 
 ## ファイル
 - index.html … ホーム画面本体（HTML/CSS/JS すべて1ファイル）
@@ -13,6 +13,8 @@
 - manifest.webmanifest / sw.js / icon-192.png / icon-512.png … PWA用
 
 ## 変更するときの約束
+0. 作業前に必ず最新の main を取り込む（git pull）。古い版を元に push すると他方の修正が全部消える
+   （2026-12-17 に v34 ベースの push で v35〜v48 が巻き戻った）。
 1. index.html を変えたら、sw.js のキャッシュ名と index.html の APP_VER を必ず1つ上げる
    （例: muse-v14 → muse-v15）。上げないとスマホに古い版が残る。
 2. 新しいファイルを追加したら、sw.js の F 配列にも足す。
