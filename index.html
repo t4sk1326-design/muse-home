@@ -420,7 +420,8 @@ function chatIntent(u){
 function renderChat(edit){
   let u='';try{u=localStorage.getItem('lumi-chat-url-v1')||''}catch(e){}
   if(u&&!edit){
-    $('sh-x').innerHTML=`<a class="chat-open" href="${esc(chatIntent(u))}">アカリと話す</a><div class="chat-note">雑談のサイドチャットが開くよ。</div><button class="chat-change" id="chat-change">開く先を変える</button>`;
+    $('sh-x').innerHTML=`<button class="chat-open" id="chat-go" style="width:100%">アカリと話す</button><div class="chat-note">雑談のサイドチャットが開くよ。<br><a href="${esc(u)}" target="_blank" rel="noopener">開かないときは、こちらを長押しして新しいタブで開いてね</a></div><button class="chat-change" id="chat-change">開く先を変える</button>`;
+    $('chat-go').onclick=()=>{location.href=u};
     $('chat-change').onclick=()=>renderChat(true);
   }else{
     $('sh-x').innerHTML=`<div class="chat-note">雑談のサイドチャットを直接開くために、そのチャットのURLを一度だけ登録してね。Museで「雑談」を開いて、アドレスバーのURL（muse.ai/thread/…）をコピーして貼るだけ。URLはこの端末の中だけに保存される。</div><div class="chat-form"><input id="chat-url" placeholder="https://muse.ai/thread/…" autocomplete="off" value="${esc(u)}"><button id="chat-save">このチャットを開く先にする</button></div>`;
