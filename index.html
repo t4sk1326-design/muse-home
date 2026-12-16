@@ -194,7 +194,6 @@ job:['ジョブ進捗',[['ホーム画面のプロトタイプ','進行中',72],
 req:['新規依頼',[['何をお願いしますか？','ここから依頼を作成できます']]],
 login:['ログイン',[['アカウント未接続','ここにログイン画面が入ります']]],
 set:['設定',[['立ち絵','アカリ（正本）'],['ひとことの頻度','30秒ごと'],['キャラ','アカリ（静かに見守る、クールでやさしい子）'],['テーマ','星空']]],
-chat:['チャット',[['アカリと話す','ここに会話画面が入ります']]],
 };
 const L=[['cal','cal','カレンダー'],['job','job','ジョブ進捗',3],['news','news','ニュース'],['req','send','新規依頼']];
 const R=[['login','login','ログイン'],['set','gear','設定']];
@@ -203,7 +202,10 @@ const btn=([id,ic,t,b])=>`<button class="btn" data-k="${id}"><span class="ic gla
 const $=s=>document.getElementById(s);
 $('left').innerHTML=L.map(btn).join('');
 $('right').innerHTML=R.map(btn).join('');
-$('tabs').innerHTML=T.map(([id,ic,t],i)=>`<button class="tab" role="tab" data-k="${id}" aria-label="${t}" aria-selected="${i==0}">${svg(ic)}</button>`).join('');
+const CHAT_URL='intent://muse.ai/#Intent;scheme=https;package=com.facebook.aura;S.browser_fallback_url=https%3A%2F%2Fmuse.ai%2F;end';
+$('tabs').innerHTML=T.map(([id,ic,t],i)=>id==='chat'
+ ?`<a class="tab" href="${CHAT_URL}" aria-label="${t}（アカリと話す）">${svg(ic)}</a>`
+ :`<button class="tab" role="tab" data-k="${id}" aria-label="${t}" aria-selected="false">${svg(ic)}</button>`).join('');
 
 const sheet=$('sheet');
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -428,8 +430,8 @@ function open(k){
   sheet.classList.add('open');
 }
 document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>open(b.dataset.k));
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x==b));
+document.querySelectorAll('button.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('button.tab').forEach(x=>x.setAttribute('aria-selected',x==b));
   open(b.dataset.k);
 });
 $('close').onclick=()=>sheet.classList.remove('open');
