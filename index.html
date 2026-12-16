@@ -124,6 +124,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .backup{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .backup button{padding:11px 8px;border-radius:12px;background:rgba(255,255,255,.75);font-weight:700;font-size:13px;color:var(--ink)}
 .backup-note{grid-column:1/-1;font-size:11px;color:var(--soft);text-align:center}
+.news-meta{color:var(--soft);font-size:13px;margin:-4px 0 12px}
+.news-item{display:block;background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;text-decoration:none;color:var(--ink)}
+.news-item .nd{font-size:12px;color:var(--soft);font-weight:700}
+.news-item strong{display:block;font-size:15px;line-height:1.5;margin:4px 0 6px}
+.news-item p{margin:0;font-size:13px;line-height:1.6;color:#3b4a47}
+.news-item .nu{display:block;margin-top:8px;font-size:13px;line-height:1.6;color:#2a7f96}
+.news-empty{background:#fff;border-radius:16px;padding:16px;font-size:15px;color:var(--soft)}
 
 .note{position:absolute;right:4%;top:4.5%;font-size:11px;color:rgba(60,50,40,.55)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -176,7 +183,6 @@ const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 
 const D={
 job:['ジョブ進捗',[['ホーム画面のプロトタイプ','進行中',72],['データ整理','完了',100],['週次レポート','待機中',10]]],
-news:['ニュース',[['新しいテーマが追加されました','2時間前'],['今週のおすすめアイデア','昨日']]],
 req:['新規依頼',[['何をお願いしますか？','ここから依頼を作成できます']]],
 login:['ログイン',[['アカウント未接続','ここにログイン画面が入ります']]],
 set:['設定',[['立ち絵','アカリ（正本）'],['ひとことの頻度','30秒ごと'],['キャラ','アカリ（静かに見守る、クールでやさしい子）'],['テーマ','星空']]],
@@ -361,14 +367,29 @@ function renderApps(){
     saveApps();renderApps();
   };
 }
+
+const NEWS_SEED=[{date:'2026-12-17',title:'常駐AIエージェント「Muse」を仕事と生活のインフラに育てる、5つの設定と運用ルール',author:'梶谷健人',url:'https://note.com/kajiken0630/n/n99bd4927a515',summary:'守りの設定、記憶の階層化、サイドチャットの使い分けなど、Museを長く使うための運用設計の記事。',use:'サイドチャットを分ける運用は、うちでも取り入れたところだね。'},{date:'2026-12-17',title:'Meta Museの便利な使い方＆裏技10選！AIに仕事を任せる方法をプロンプト付きで徹底解説！！',author:'あるての部屋',url:'https://note.com/art_photograph/n/n2285ed7ccf76',summary:'Gmail整理、定期チェック、Spacesでの専用ダッシュボードなど、活用例をプロンプト付きで紹介した記事。',use:'最初から完成させず育てる、という考え方はホーム画面にも合っている。'}];
+function drawNews(list){
+  $('sh-x').innerHTML='<div class="news-meta">noteの運用記事ピックアップ。毎朝1本ずつ、ここに積み上がるよ。</div>'+
+   (list.length?list.map(a=>`<a class="news-item" href="${esc(a.url||'#')}" target="_blank" rel="noopener"><span class="nd">${esc(a.date||'')}${a.author?' ・ '+esc(a.author):''}</span><strong>${esc(a.title||'')}</strong>${a.summary?`<p>${esc(a.summary)}</p>`:''}${a.use?`<span class="nu">${esc(a.use)}</span>`:''}</a>`).join('')
+    :'<div class="news-empty">まだ記事がないよ。明日の朝、最初の1本が届く。</div>');
+}
+function renderNews(){
+  drawNews(NEWS_SEED);
+  fetch('news.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
+    if(d&&Array.isArray(d.articles))drawNews(d.articles);
+  }).catch(()=>{});
+}
 function open(k){
-  sheet.classList.toggle('tall',k==='cal'||k==='apps');
+  sheet.classList.toggle('tall',k==='cal'||k==='apps'||k==='news');
   if(k==='task'){
     $('sh-t').textContent='今日のタスク';$('sh-l').innerHTML='';renderTasks();
   }else if(k==='apps'){
     $('sh-t').textContent='アプリ';$('sh-l').innerHTML='';renderApps();
   }else if(k==='cal'){
     $('sh-t').textContent='収支カレンダー';$('sh-l').innerHTML='';renderCal();
+  }else if(k==='news'){
+    $('sh-t').textContent='ニュース';$('sh-l').innerHTML='';renderNews();
   }else{
     const [t,items]=D[k];$('sh-t').textContent=t;$('sh-x').innerHTML='';
     $('sh-l').innerHTML=items.map(([a,b,p])=>`<li><strong>${a}</strong><span>${b}</span>${p!=null?`<div class="bar"><b style="width:${p}%"></b></div>`:''}</li>`).join('');
