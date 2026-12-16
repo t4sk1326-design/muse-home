@@ -447,7 +447,7 @@ function open(k){
   }else{
     const [t,items]=D[k];$('sh-t').textContent=t;$('sh-x').innerHTML='';
     $('sh-l').innerHTML=items.map(([a,b,p])=>`<li><strong>${a}</strong><span>${b}</span>${p!=null?`<div class="bar"><b style="width:${p}%"></b></div>`:''}</li>`).join('');
-    if(k==='set'){$('sh-x').innerHTML='<button class="chat-change" id="set-chat">雑談の開く先を変える</button>';$('set-chat').onclick=()=>{$('sh-t').textContent='チャット';$('sh-l').innerHTML='';renderChat(true)}}
+    if(k==='set'){$('sh-x').innerHTML='<button class="chat-change" id="set-chat">雑談の開く先を変える</button><div class="chat-note">画面の版: '+APP_VER+'</div>';$('set-chat').onclick=()=>{$('sh-t').textContent='チャット';$('sh-l').innerHTML='';renderChat(true)}}
   }
   sheet.classList.add('open');
 }
@@ -455,6 +455,7 @@ document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>open(b.dataset.k));
 // チャットタブ: 雑談URLが登録済みなら、普通のリンクとして雑談を開く（JSを介さないので確実に開く）。
 // PWAの外のURLなので、Androidではブラウザのタブが上に重なって開き、閉じるとホームに戻る。
 // 開く先の変更は 設定 から。
+const APP_VER='v42';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   const old=document.querySelector('.tab[data-k="chat"]');if(!old)return;
