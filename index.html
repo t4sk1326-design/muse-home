@@ -45,11 +45,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .btn:active .ic{transform:scale(.93)}
 .btn svg{width:42%;height:42%}
 .badge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--accent);border:2px solid #fff;font-size:10px;color:#fff;text-shadow:none;display:grid;place-items:center;padding:0 4px}
-.tabs{position:absolute;left:5%;right:5%;bottom:2.6%;height:10.5cqh;max-height:84px;border-radius:44px;display:flex;align-items:center;justify-content:space-around;padding:0 2%;background:rgba(255,248,238,.38)}
+.tabs{z-index:5;position:absolute;left:5%;right:5%;bottom:2.6%;height:10.5cqh;max-height:84px;border-radius:44px;display:flex;align-items:center;justify-content:space-around;padding:0 2%;background:rgba(255,248,238,.38)}
 .tab{flex:1;height:78%;border-radius:36px;display:grid;place-items:center;color:#fff;filter:drop-shadow(0 1px 2px rgba(60,40,20,.4));transition:background .2s}
 .tab svg{width:30px;height:30px}
 .tab[aria-selected=true]{background:rgba(110,90,70,.45)}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-height:62%;border-radius:28px 28px 0 0;padding:14px 20px 24px;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);overflow:auto;background:rgba(255,250,243,.9)}
+.sheet{z-index:10;position:absolute;left:0;right:0;bottom:0;max-height:62%;border-radius:28px 28px 0 0;padding:14px 20px 24px;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);overflow:auto;background:rgba(255,250,243,.9)}
 .sheet.open{transform:none}
 .sheet .grab{width:44px;height:5px;border-radius:3px;background:#cdbfa9;margin:0 auto 12px}
 .sheet h2{margin:0 0 12px;font-size:20px}
@@ -417,7 +417,9 @@ function renderNews(){
 // PWA（スタンドアロン表示）では外部URLへの普通のリンクが反応しないことがあるので、Chromeを名指しする intent で開く。
 // Android以外ではそのままURLを開く。
 function chatIntent(u){
-  if(!/Android/i.test(navigator.userAgent||''))return u;
+  // Chromeのタブで開いているときは、Chrome自身を名指しする intent は無視されるので普通のURLにする
+  const standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+  if(!/Android/i.test(navigator.userAgent||'')||!standalone)return u;
   try{const x=new URL(u);return 'intent://'+x.host+x.pathname+x.search+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u)+';end'}catch(e){return u}
 }
 function renderChat(edit){
@@ -460,7 +462,7 @@ document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>open(b.dataset.k));
 // チャットタブ: 雑談URLが登録済みなら、普通のリンクとして雑談を開く（JSを介さないので確実に開く）。
 // PWAの外のURLなので、Androidではブラウザのタブが上に重なって開き、閉じるとホームに戻る。
 // 開く先の変更は 設定 から。
-const APP_VER='v43';
+const APP_VER='v44';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   const old=document.querySelector('.tab[data-k="chat"]');if(!old)return;
