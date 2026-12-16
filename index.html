@@ -464,8 +464,7 @@ document.querySelectorAll('button.tab').forEach(b=>{
     if(b.dataset.k==='chat'){
       if(chatLong)return;
       let u='';try{u=localStorage.getItem('lumi-chat-url-v1')||''}catch(e){}
-      if(u&&window.open(u,'_blank','noopener'))return;
-      if(u){location.href=u;return}
+      if(u){const w=window.open(u,'_blank');if(w){try{w.opener=null}catch(e){}}else location.href=u;return}
     }
     open(b.dataset.k);
   };
