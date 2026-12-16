@@ -316,35 +316,37 @@ const APP_PRESETS=[
 {name:'Spotify',url:'intent://open.spotify.com/#Intent;scheme=https;package=com.spotify.music;S.browser_fallback_url=https%3A%2F%2Fopen.spotify.com%2F;end',color:'#1d9e57'},
 {name:'Amazon',url:'intent://www.amazon.co.jp/#Intent;scheme=https;package=com.amazon.mShop.android.shopping;S.browser_fallback_url=https%3A%2F%2Fwww.amazon.co.jp%2F;end',color:'#e08a2e'},
 {name:'Claude',url:'intent://claude.ai/#Intent;scheme=https;package=com.anthropic.claude;S.browser_fallback_url=https%3A%2F%2Fclaude.ai%2F;end',color:'#c96f4a'},
-{name:'ChatGPT',url:'intent://chatgpt.com/#Intent;scheme=https;package=com.openai.chatgpt;S.browser_fallback_url=https%3A%2F%2Fchatgpt.com%2F;end',color:'#3d8f7a'}];
+{name:'ChatGPT',url:'intent://chatgpt.com/#Intent;scheme=https;package=com.openai.chatgpt;S.browser_fallback_url=https%3A%2F%2Fchatgpt.com%2F;end',color:'#3d8f7a'},
+{name:'iSPEED',url:'intent://www.rakuten-sec.co.jp/#Intent;scheme=https;package=jp.co.rakuten_sec.ispeed;S.browser_fallback_url=https%3A%2F%2Fwww.rakuten-sec.co.jp%2F;end',color:'#c8102e'},
+{name:'bitFlyer',url:'intent://bitflyer.com/#Intent;scheme=https;package=com.bitflyer.android.bfwallet;S.browser_fallback_url=https%3A%2F%2Fbitflyer.com%2F;end',color:'#1a6fc4'},
+{name:'TradingView',url:'intent://www.tradingview.com/#Intent;scheme=https;package=com.tradingview.tradingviewapp;S.browser_fallback_url=https%3A%2F%2Fwww.tradingview.com%2F;end',color:'#2962ff'},
+{name:'bitbank',url:'intent://bitbank.cc/#Intent;scheme=https;package=cc.bitbank.bitbank;S.browser_fallback_url=https%3A%2F%2Fbitbank.cc%2F;end',color:'#0a7d62'},
+{name:'DMMマイカ',url:'intent://myca.dmm.com/#Intent;scheme=https;package=com.kimura_0531.myca;S.browser_fallback_url=https%3A%2F%2Fmyca.dmm.com%2F;end',color:'#e8433f'},
+{name:'楽天カード',url:'intent://www.rakuten-card.co.jp/#Intent;scheme=https;package=jp.co.rakuten.kc.rakutencardapp.android;S.browser_fallback_url=https%3A%2F%2Fwww.rakuten-card.co.jp%2F;end',color:'#bf0000'},
+{name:'Y!ファイナンス',url:'intent://finance.yahoo.co.jp/#Intent;scheme=https;package=jp.co.yahoo.android.finance;S.browser_fallback_url=https%3A%2F%2Ffinance.yahoo.co.jp%2F;end',color:'#e60012'},
+{name:'Uniswap',url:'intent://app.uniswap.org/#Intent;scheme=https;package=com.uniswap.mobile;S.browser_fallback_url=https%3A%2F%2Fapp.uniswap.org%2F;end',color:'#ff007a'},
+{name:'三井住友銀行',url:'intent://www.smbc.co.jp/#Intent;scheme=https;package=jp.co.smbc.direct;S.browser_fallback_url=https%3A%2F%2Fwww.smbc.co.jp%2F;end',color:'#007a3d'},
+{name:'MetaMask',url:'intent://metamask.io/#Intent;scheme=https;package=io.metamask;S.browser_fallback_url=https%3A%2F%2Fmetamask.io%2F;end',color:'#e2761b'},
+{name:'moomoo',url:'intent://www.moomoo.com/#Intent;scheme=https;package=com.moomoo.trade;S.browser_fallback_url=https%3A%2F%2Fwww.moomoo.com%2F;end',color:'#ff6900'},
+{name:'認証システム',url:'intent://totp#Intent;scheme=otpauth;package=com.google.android.apps.authenticator2;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.google.android.apps.authenticator2;end',color:'#4285f4'}];
 let apps=null;
 try{apps=JSON.parse(localStorage.getItem('lumi-apps-v1'))}catch(e){}
 if(!Array.isArray(apps))apps=APP_PRESETS.slice();
 else{const oldUrls={'intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;end':1,'intent://x.com/#Intent;scheme=https;package=com.twitter.android;end':1,'intent://www.instagram.com/#Intent;scheme=https;package=com.instagram.android;end':1,'intent://#Intent;package=jp.naver.line.android;end':1,'intent://discord.com/#Intent;scheme=https;package=com.discord;end':1,'intent://mail.google.com/#Intent;scheme=https;package=com.google.android.gm;end':1,'intent://maps.google.com/#Intent;scheme=https;package=com.google.android.apps.maps;end':1,'intent://github.com/#Intent;scheme=https;package=com.github.android;end':1,'intent://open.spotify.com/#Intent;scheme=https;package=com.spotify.music;end':1,'https://www.amazon.co.jp/':1,'https://claude.ai/':1,'https://chatgpt.com/':1};const presetByName=Object.fromEntries(APP_PRESETS.map(a=>[a.name,a.url]));let migrated=false;apps.forEach(a=>{if(oldUrls[a.url]&&presetByName[a.name]){a.url=presetByName[a.name];migrated=true}});if(migrated)try{localStorage.setItem('lumi-apps-v1',JSON.stringify(apps))}catch(e){}}
+try{if(!localStorage.getItem('lumi-apps-finance-v1')){const finNames=['iSPEED','bitFlyer','TradingView','bitbank','DMMマイカ','楽天カード','Y!ファイナンス','Uniswap','三井住友銀行','MetaMask','moomoo','認証システム'];finNames.forEach(n=>{if(!apps.some(a=>a.name===n)){const pr=APP_PRESETS.find(a=>a.name===n);if(pr)apps.push({...pr})}});localStorage.setItem('lumi-apps-v1',JSON.stringify(apps));localStorage.setItem('lumi-apps-finance-v1','1')}}catch(e){}
 const saveApps=()=>{try{localStorage.setItem('lumi-apps-v1',JSON.stringify(apps))}catch(e){}};
-// intent:// はAndroidのChromeでしか動かない。Museの中（WebView）やiPhone、PCではWeb版のURLに切り替える
-const UA=navigator.userAgent||'';
-const canIntent=/Android/i.test(UA)&&/Chrome\//.test(UA)&&!/; wv\)|Version\/\d/.test(UA);
-function appWebUrl(u){
-  if(!u.startsWith('intent:'))return u;
-  const fb=u.match(/;S\.browser_fallback_url=([^;]+)/);
-  if(fb){try{return decodeURIComponent(fb[1])}catch(e){}}
-  const m=u.match(/^intent:\/\/([^#]*)#Intent;(?:.*;)?scheme=(https?)(?:;|$)/);
-  return m?m[2]+'://'+m[1]:u;
-}
-function appHref(u){return canIntent?u:appWebUrl(u)}
 let appEditing=false,appQuery='';
 function renderApps(){
   const list=apps.map((a,i)=>({...a,i})).filter(a=>!appQuery||a.name.toLowerCase().includes(appQuery.toLowerCase()));
   $('sh-x').innerHTML=
    `<input class="app-search" id="app-q" placeholder="アプリを検索" autocomplete="off" value="${esc(appQuery)}">`+
    `<div class="app-grid${appEditing?' editing':''}">`+
-   list.map(a=>`<div class="app-item"><a class="app-open" href="${esc(appHref(a.url))}"${appHref(a.url).startsWith('intent:')?'':' target="_blank" rel="noopener"'} data-open="${a.i}" aria-label="${esc(a.name)}を開く" style="display:flex;flex-direction:column;align-items:center;gap:5px;color:inherit;text-decoration:none"><span class="app-ic" style="background:${esc(a.color||'#58c9de')}">${esc((a.name||'?').slice(0,1).toUpperCase())}</span><span>${esc(a.name)}</span></a><button class="app-del" data-appdel="${a.i}" aria-label="削除">×</button></div>`).join('')+
+   list.map(a=>`<div class="app-item"><a class="app-open" href="${esc(a.url)}" data-open="${a.i}" aria-label="${esc(a.name)}を開く" style="display:flex;flex-direction:column;align-items:center;gap:5px;color:inherit;text-decoration:none"><span class="app-ic" style="background:${esc(a.color||'#58c9de')}">${esc((a.name||'?').slice(0,1).toUpperCase())}</span><span>${esc(a.name)}</span></a><button class="app-del" data-appdel="${a.i}" aria-label="削除">×</button></div>`).join('')+
    `</div>`+
    (list.length?'':'<div class="tempty">見つからなかったよ。</div>')+
    `<div class="app-tools"><button id="app-edit">${appEditing?'編集を終わる':'編集する'}</button><button id="app-reset">最初の並びに戻す</button></div>`+
    `<div class="app-form"><input id="app-name" placeholder="アプリ名" autocomplete="off"><input id="app-url" placeholder="開く先（URL）" autocomplete="off"><button id="app-add">アプリを追加</button></div>`+
-   `<div class="app-note">フォルダみたいに、タップでスマホのアプリが開くよ。開けないときはWeb版に落ちる。Museの中で開いたときは、アプリの代わりにWeb版が開くよ。</div>`;
+   `<div class="app-note">フォルダみたいに、タップでスマホのアプリが開くよ。開けないときはWeb版に落ちる。Museの中から開くと止められることがあるから、そのときはPWA版で試してね。</div>`;
   $('app-q').oninput=e=>{appQuery=e.target.value;const pos=e.target.selectionStart;renderApps();const q=$('app-q');q.focus();q.setSelectionRange(pos,pos)};
   $('sh-x').querySelectorAll('[data-open]').forEach(b=>b.onclick=e=>{if(appEditing)e.preventDefault()});
   $('sh-x').querySelectorAll('[data-appdel]').forEach(b=>b.onclick=()=>{apps.splice(+b.dataset.appdel,1);saveApps();renderApps()});
