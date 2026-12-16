@@ -45,11 +45,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .btn:active .ic{transform:scale(.93)}
 .btn svg{width:42%;height:42%}
 .badge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--accent);border:2px solid #fff;font-size:10px;color:#fff;text-shadow:none;display:grid;place-items:center;padding:0 4px}
-.tabs{z-index:5;position:absolute;left:5%;right:5%;bottom:2.6%;height:10.5cqh;max-height:84px;border-radius:44px;display:flex;align-items:center;justify-content:space-around;padding:0 2%;background:rgba(255,248,238,.38)}
+.tabs{position:absolute;left:5%;right:5%;bottom:2.6%;height:10.5cqh;max-height:84px;border-radius:44px;display:flex;align-items:center;justify-content:space-around;padding:0 2%;background:rgba(255,248,238,.38)}
 .tab{flex:1;height:78%;border-radius:36px;display:grid;place-items:center;color:#fff;filter:drop-shadow(0 1px 2px rgba(60,40,20,.4));transition:background .2s}
 .tab svg{width:30px;height:30px}
 .tab[aria-selected=true]{background:rgba(110,90,70,.45)}
-.sheet{z-index:10;position:absolute;left:0;right:0;bottom:0;max-height:62%;border-radius:28px 28px 0 0;padding:14px 20px 24px;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);overflow:auto;background:rgba(255,250,243,.9)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:62%;border-radius:28px 28px 0 0;padding:14px 20px 24px;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);overflow:auto;background:rgba(255,250,243,.9)}
 .sheet.open{transform:none}
 .sheet .grab{width:44px;height:5px;border-radius:3px;background:#cdbfa9;margin:0 auto 12px}
 .sheet h2{margin:0 0 12px;font-size:20px}
@@ -137,11 +137,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .chat-note{color:var(--soft);font-size:13px;line-height:1.7;margin-bottom:12px}
 .chat-form{display:grid;gap:8px}.chat-form input{padding:12px 14px;border-radius:14px;border:1px solid #ddd2bd;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
 .chat-form button{padding:12px;border-radius:14px;background:var(--mint);color:#fff;font-weight:700;font-size:15px}
-.req-hist{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
-.req-hist li{background:#fff;border-radius:14px;padding:10px 12px;font-size:14px;display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:start;white-space:pre-wrap;word-break:break-word}
-.req-hist li small{grid-column:1/-1;color:var(--soft);font-size:11px}
-.req-hist button{font-size:12px;color:var(--soft);padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.04)}
-.req-done{color:var(--mint);font-size:13px;font-weight:700;min-height:1.2em;margin-top:6px}
 .chat-change{color:var(--soft);font-size:13px;padding:8px 4px;text-decoration:underline}
 .news-item{display:block;background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;text-decoration:none;color:var(--ink)}
 .news-item .nd{font-size:12px;color:var(--soft);font-weight:700}
@@ -205,8 +200,8 @@ req:['新規依頼',[['何をお願いしますか？','ここから依頼を作
 login:['ログイン',[['アカウント未接続','ここにログイン画面が入ります']]],
 set:['設定',[['立ち絵','アカリ（正本）'],['ひとことの頻度','30秒ごと'],['キャラ','アカリ（静かに見守る、クールでやさしい子）'],['テーマ','星空']]],
 };
-const L=[['cal','cal','カレンダー'],['job','job','ジョブ進捗',3],['news','news','ニュース']];
-const R=[['login','login','ログイン'],['set','gear','設定'],['req','send','新規依頼']];
+const L=[['cal','cal','カレンダー'],['job','job','ジョブ進捗',3],['news','news','ニュース'],['req','send','新規依頼']];
+const R=[['login','login','ログイン'],['set','gear','設定']];
 const T=[['chat','chat','チャット'],['note','note','ノート'],['idea','idea','アイデア'],['task','task','タスク'],['apps','apps','アプリ']];
 const btn=([id,ic,t,b])=>`<button class="btn" data-k="${id}"><span class="ic glass">${svg(ic)}${b?`<span class="badge">${b}</span>`:''}</span>${t}</button>`;
 const $=s=>document.getElementById(s);
@@ -319,7 +314,7 @@ function renderCal(){
     };
   }
   $('bk-save').onclick=()=>{
-    const data={app:'lumi-home',version:2,exportedAt:new Date().toISOString(),tasks,ledger,apps,notes:memos.note,ideas:memos.idea,requests:reqHist()};
+    const data={app:'lumi-home',version:2,exportedAt:new Date().toISOString(),tasks,ledger,apps,notes:memos.note,ideas:memos.idea};
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
     a.download='lumi-backup-'+dstr(new Date())+'.json';a.click();
@@ -341,7 +336,6 @@ function renderCal(){
       const texts=new Set(tasks.map(t=>t.t));
       inTasks.forEach(t=>{if(!texts.has(t.t))tasks.push({t:t.t,done:!!t.done})});
       [['note',inNotes],['idea',inIdeas]].forEach(([k,arr])=>{const seen=new Set(memos[k].map(m=>String(m.id)));arr.forEach(m=>{if(!seen.has(String(m.id)))memos[k].push({id:m.id??Date.now()+Math.random(),t:m.t,at:+m.at||Date.now()})});memos[k].sort((a,b)=>b.at-a.at);saveMemo(k)});
-      if(Array.isArray(data.requests)&&data.requests.length){const cur=reqHist(),seen=new Set(cur.map(r=>r.at+'|'+r.t));saveReqHist(cur.concat(data.requests.filter(r=>r&&r.t&&!seen.has(r.at+'|'+r.t))).sort((a,b)=>b.at-a.at))}
       if(Array.isArray(data.apps)&&data.apps.length){apps=data.apps.filter(a=>a&&a.name&&a.url);saveApps()}
       saveLedger();saveTasks();taskBadge();renderCal();
       alert('読み込めたよ。ちゃんと残しておくね。');
@@ -362,6 +356,7 @@ const APP_PRESETS=[
 {name:'Amazon',url:'intent://www.amazon.co.jp/#Intent;scheme=https;package=com.amazon.mShop.android.shopping;S.browser_fallback_url=https%3A%2F%2Fwww.amazon.co.jp%2F;end',color:'#e08a2e'},
 {name:'Claude',url:'intent://claude.ai/#Intent;scheme=https;package=com.anthropic.claude;S.browser_fallback_url=https%3A%2F%2Fclaude.ai%2F;end',color:'#c96f4a'},
 {name:'ChatGPT',url:'intent://chatgpt.com/#Intent;scheme=https;package=com.openai.chatgpt;S.browser_fallback_url=https%3A%2F%2Fchatgpt.com%2F;end',color:'#3d8f7a'},
+{name:'Muse',url:'intent://#Intent;scheme=hatch;package=com.facebook.aura;S.browser_fallback_url=https%3A%2F%2Fmuse.ai%2F;end',color:'#7a6fd0'},
 {name:'iSPEED',url:'intent://www.rakuten-sec.co.jp/#Intent;scheme=https;package=jp.co.rakuten_sec.ispeed;S.browser_fallback_url=https%3A%2F%2Fwww.rakuten-sec.co.jp%2F;end',color:'#c8102e'},
 {name:'bitFlyer',url:'intent://bitflyer.com/#Intent;scheme=https;package=com.bitflyer.android.bfwallet;S.browser_fallback_url=https%3A%2F%2Fbitflyer.com%2F;end',color:'#1a6fc4'},
 {name:'TradingView',url:'intent://www.tradingview.com/#Intent;scheme=https;package=com.tradingview.tradingviewapp;S.browser_fallback_url=https%3A%2F%2Fwww.tradingview.com%2F;end',color:'#2962ff'},
@@ -379,6 +374,7 @@ try{apps=JSON.parse(localStorage.getItem('lumi-apps-v1'))}catch(e){}
 if(!Array.isArray(apps))apps=APP_PRESETS.slice();
 else{const oldUrls={'intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;end':1,'intent://x.com/#Intent;scheme=https;package=com.twitter.android;end':1,'intent://www.instagram.com/#Intent;scheme=https;package=com.instagram.android;end':1,'intent://#Intent;package=jp.naver.line.android;end':1,'intent://discord.com/#Intent;scheme=https;package=com.discord;end':1,'intent://mail.google.com/#Intent;scheme=https;package=com.google.android.gm;end':1,'intent://maps.google.com/#Intent;scheme=https;package=com.google.android.apps.maps;end':1,'intent://github.com/#Intent;scheme=https;package=com.github.android;end':1,'intent://open.spotify.com/#Intent;scheme=https;package=com.spotify.music;end':1,'https://www.amazon.co.jp/':1,'https://claude.ai/':1,'https://chatgpt.com/':1};const presetByName=Object.fromEntries(APP_PRESETS.map(a=>[a.name,a.url]));let migrated=false;apps.forEach(a=>{if(oldUrls[a.url]&&presetByName[a.name]){a.url=presetByName[a.name];migrated=true}});if(migrated)try{localStorage.setItem('lumi-apps-v1',JSON.stringify(apps))}catch(e){}}
 try{if(!localStorage.getItem('lumi-apps-finance-v1')){const finNames=['iSPEED','bitFlyer','TradingView','bitbank','DMMマイカ','楽天カード','Y!ファイナンス','Uniswap','三井住友銀行','MetaMask','moomoo','認証システム'];finNames.forEach(n=>{if(!apps.some(a=>a.name===n)){const pr=APP_PRESETS.find(a=>a.name===n);if(pr)apps.push({...pr})}});localStorage.setItem('lumi-apps-v1',JSON.stringify(apps));localStorage.setItem('lumi-apps-finance-v1','1')}}catch(e){}
+try{if(!localStorage.getItem('lumi-apps-muse-v1')){if(!apps.some(a=>a.name==='Muse')){const pr=APP_PRESETS.find(a=>a.name==='Muse');if(pr)apps.push({...pr})}localStorage.setItem('lumi-apps-v1',JSON.stringify(apps));localStorage.setItem('lumi-apps-muse-v1','1')}}catch(e){}
 const saveApps=()=>{try{localStorage.setItem('lumi-apps-v1',JSON.stringify(apps))}catch(e){}};
 let appEditing=false,appQuery='';
 function renderApps(){
@@ -420,13 +416,13 @@ function renderNews(){
   }).catch(()=>{});
 }
 
-// PWA（スタンドアロン表示）では外部URLへの普通のリンクが反応しないことがあるので、Chromeを名指しする intent で開く。
-// Android以外ではそのままURLを開く。
-function chatIntent(u){return u}
+function chatIntent(u){
+  try{const x=new URL(u);return 'intent://'+x.host+x.pathname+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u)+';end'}catch(e){return u}
+}
 function renderChat(edit){
   let u='';try{u=localStorage.getItem('lumi-chat-url-v1')||''}catch(e){}
   if(u&&!edit){
-    $('sh-x').innerHTML=`<a class="chat-open" href="${esc(u)}">アカリと話す（雑談）</a><div class="chat-note">チャットのボタンを押すと、雑談が直接開くよ。開く先は 設定 から変えられる。</div><button class="chat-change" id="chat-change">開く先を変える</button>`;
+    $('sh-x').innerHTML=`<a class="chat-open" href="${esc(chatIntent(u))}" target="_blank" rel="noopener">アカリと話す（雑談）</a><a class="chat-open" style="background:#fff;color:var(--ink);border:1px solid #ddd2bd" href="intent://#Intent;scheme=hatch;package=com.facebook.aura;S.browser_fallback_url=https%3A%2F%2Fmuse.ai%2F;end">Museアプリを開く</a><div class="chat-note">雑談は新しいタブで開くよ。</div><button class="chat-change" id="chat-change">開く先を変える</button>`;
         $('chat-change').onclick=()=>renderChat(true);
   }else{
     $('sh-x').innerHTML=`<div class="chat-note">雑談のサイドチャットを直接開くために、そのチャットのURLを一度だけ登録してね。Museで「雑談」を開いて、アドレスバーのURL（muse.ai/thread/…）をコピーして貼るだけ。URLはこの端末の中だけに保存される。</div><div class="chat-form"><input id="chat-url" placeholder="https://muse.ai/thread/…" autocomplete="off" value="${esc(u)}"><button id="chat-save">このチャットを開く先にする</button></div>`;
@@ -434,50 +430,10 @@ function renderChat(edit){
       const v=$('chat-url').value.trim();
       if(!/^https:\/\/muse\.ai\/thread\//.test(v)){$('chat-url').focus();return}
       try{localStorage.setItem('lumi-chat-url-v1',v)}catch(e){}
-      syncChatTab();renderChat();
+      renderChat();
     };
   }
 }
-// 新規依頼: 書いた依頼をコピーして、登録した「ホーム画面開発」スレッドを開く。貼り付けて送るのは手動。
-// 依頼先URL: lumi-req-url-v1 / 履歴: lumi-req-history-v1（[{t,at}]、新しい順、最大30件）
-function reqHist(){try{const h=JSON.parse(localStorage.getItem('lumi-req-history-v1'));return Array.isArray(h)?h:[]}catch(e){return []}}
-function saveReqHist(h){try{localStorage.setItem('lumi-req-history-v1',JSON.stringify(h.slice(0,30)))}catch(e){}}
-function copyText(t){
-  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(()=>true,()=>legacyCopy(t));
-  return Promise.resolve(legacyCopy(t));
-}
-function legacyCopy(t){try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}}
-function renderReq(edit){
-  let u='';try{u=localStorage.getItem('lumi-req-url-v1')||''}catch(e){}
-  if(!u||edit){
-    $('sh-x').innerHTML=`<div class="chat-note">依頼を送る先のチャットを一度だけ登録してね。Museで「ホーム画面開発」のサイドチャットを開いて、アドレスバーのURL（muse.ai/thread/…）をコピーして貼るだけ。URLはこの端末の中だけに保存される。</div><div class="chat-form"><input id="req-url" placeholder="https://muse.ai/thread/…" autocomplete="off" value="${esc(u)}"><button id="req-save">ここを依頼先にする</button></div>`;
-    $('req-save').onclick=()=>{
-      const v=$('req-url').value.trim();
-      if(!/^https:\/\/muse\.ai\/thread\//.test(v)){$('req-url').focus();return}
-      try{localStorage.setItem('lumi-req-url-v1',v)}catch(e){}
-      renderReq();
-    };
-    return;
-  }
-  const h=reqHist();
-  $('sh-x').innerHTML=`<div class="memo-form"><textarea id="req-in" placeholder="頼みたいことを書いてね"></textarea><button id="req-send">コピーしてチャットを開く</button></div><div class="req-done" id="req-done"></div>`+
-   `<div class="chat-note">チャットが開いたら、入力欄を長押しして「貼り付け」→送信してね。</div>`+
-   (h.length?`<ul class="req-hist">${h.map((r,i)=>`<li><span>${esc(r.t)}</span><button data-req-copy="${i}">コピー</button><button data-req-del="${i}">×</button><small>${esc(new Date(r.at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}</small></li>`).join('')}</ul>`:'')+
-   `<button class="chat-change" id="req-change">依頼先を変える</button>`;
-  $('req-send').onclick=()=>{
-    const t=$('req-in').value.trim();if(!t){$('req-in').focus();return}
-    copyText(t).then(ok=>{
-      const nh=reqHist();nh.unshift({t,at:Date.now()});saveReqHist(nh);
-      if(!ok){$('req-done').textContent='コピーできなかった。下の履歴の「コピー」を押してから開いてね。';renderReqHistOnly();return}
-      $('req-done').textContent='コピーしたよ。チャットを開くね。';
-      setTimeout(()=>{location.href=u},400);
-    });
-  };
-  $('sh-x').querySelectorAll('[data-req-copy]').forEach(b=>b.onclick=()=>{const r=reqHist()[+b.dataset.reqCopy];if(r)copyText(r.t).then(ok=>{$('req-done').textContent=ok?'コピーしたよ。':'コピーできなかった。'})});
-  $('sh-x').querySelectorAll('[data-req-del]').forEach(b=>b.onclick=()=>{const nh=reqHist();nh.splice(+b.dataset.reqDel,1);saveReqHist(nh);renderReq()});
-  $('req-change').onclick=()=>renderReq(true);
-}
-function renderReqHistOnly(){const d=$('req-done').textContent,v=$('req-in').value;renderReq();$('req-done').textContent=d;$('req-in').value=v}
 function open(k){
   sheet.classList.toggle('tall',k==='cal'||k==='apps'||k==='news'||k==='note'||k==='idea');
   if(k==='task'){
@@ -490,36 +446,19 @@ function open(k){
     $('sh-t').textContent='収支カレンダー';$('sh-l').innerHTML='';renderCal();
   }else if(k==='news'){
     $('sh-t').textContent='ニュース';$('sh-l').innerHTML='';renderNews();
-  }else if(k==='req'){
-    $('sh-t').textContent='新規依頼';$('sh-l').innerHTML='';renderReq();
   }else if(k==='chat'){
     $('sh-t').textContent='チャット';$('sh-l').innerHTML='';renderChat();
   }else{
     const [t,items]=D[k];$('sh-t').textContent=t;$('sh-x').innerHTML='';
     $('sh-l').innerHTML=items.map(([a,b,p])=>`<li><strong>${a}</strong><span>${b}</span>${p!=null?`<div class="bar"><b style="width:${p}%"></b></div>`:''}</li>`).join('');
-    if(k==='set'){$('sh-x').innerHTML='<button class="chat-change" id="set-chat">雑談の開く先を変える</button><div class="chat-note">画面の版: '+APP_VER+'</div>';$('set-chat').onclick=()=>{$('sh-t').textContent='チャット';$('sh-l').innerHTML='';renderChat(true)}}
   }
   sheet.classList.add('open');
 }
 document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>open(b.dataset.k));
-// チャットタブ: 雑談URLが登録済みなら、普通のリンクとして雑談を開く（JSを介さないので確実に開く）。
-// PWAの外のURLなので、Androidではブラウザのタブが上に重なって開き、閉じるとホームに戻る。
-// 開く先の変更は 設定 から。
-const APP_VER='v48';
-function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
-function syncChatTab(){
-  const old=document.querySelector('.tab[data-k="chat"]');if(!old)return;
-  const u=chatUrl();
-  if(u&&old.tagName!=='A'){
-    const a=document.createElement('a');a.className='tab';a.dataset.k='chat';a.setAttribute('aria-label','アカリと話す（雑談）');a.href=u;a.innerHTML=old.innerHTML;a.style.textDecoration='none';
-    old.replaceWith(a);
-  }else if(u){old.href=u}
-}
 document.querySelectorAll('button.tab').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x==b));
+  document.querySelectorAll('button.tab').forEach(x=>x.setAttribute('aria-selected',x==b));
   open(b.dataset.k);
 });
-syncChatTab();
 $('close').onclick=()=>sheet.classList.remove('open');
 
 const W='日月火水木金土';
