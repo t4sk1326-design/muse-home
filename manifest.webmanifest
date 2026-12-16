@@ -1,6 +1,6 @@
 {
-  "name": "muse",
-  "short_name": "muse",
+  "name": "アカリ ホーム画面",
+  "short_name": "アカリ",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
