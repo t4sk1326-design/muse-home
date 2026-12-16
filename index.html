@@ -107,18 +107,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .cal-modal .grab{width:44px;height:5px;border-radius:3px;background:#cdbfa9;margin:0 auto 12px}
 .cal-modal h3{margin:0 0 8px;font-size:18px}
 .cal-x{position:absolute;right:14px;top:10px;width:44px;height:44px;border-radius:50%;font-size:22px;color:var(--soft)}
-.app-search{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1px solid #ddd2bd;font-size:16px;font-family:inherit;background:#fff;color:var(--ink);margin-bottom:12px}
-.app-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px}
-.app-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--ink);text-align:center;word-break:break-all;text-decoration:none;-webkit-tap-highlight-color:transparent}
-.app-ic{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:800;box-shadow:0 4px 12px rgba(80,60,40,.18)}
-.app-del{position:absolute;top:-6px;right:2px;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--soft);font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.18);display:none}
-.app-grid.editing .app-del{display:block}
-.app-tools{display:flex;gap:8px;margin-top:16px}
-.app-tools button{flex:1;padding:11px 8px;border-radius:12px;background:rgba(255,255,255,.75);font-weight:700;font-size:13px;color:var(--ink)}
-.app-form{display:grid;gap:8px;margin-top:12px}
-.app-form input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid #ddd2bd;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
-.app-form button{padding:12px;border-radius:12px;background:var(--mint);color:#fff;font-weight:700;font-size:15px}
-.app-note{color:var(--soft);font-size:12px;margin-top:10px;line-height:1.6}
 
 
 .backup{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
@@ -170,7 +158,6 @@ chat:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/>',
 note:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M8 9h2M8 13h8M8 17h8"/>',
 idea:'<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/>',
 task:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m9 12 2 2 4-4"/>',
-apps:'<rect x="3" y="14" width="7" height="7" rx="1.5"/><circle cx="17.5" cy="17.5" r="3.5"/><path d="M6.5 3 10 9H3z"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>'
 };
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 
@@ -186,7 +173,7 @@ idea:['アイデア',[['ひらめきメモ','5件']]],
 };
 const L=[['cal','cal','カレンダー'],['job','job','ジョブ進捗',3],['news','news','ニュース'],['req','send','新規依頼']];
 const R=[['login','login','ログイン'],['set','gear','設定']];
-const T=[['chat','chat','チャット'],['note','note','ノート'],['idea','idea','アイデア'],['task','task','タスク'],['apps','apps','アプリ']];
+const T=[['chat','chat','チャット'],['note','note','ノート'],['idea','idea','アイデア'],['task','task','タスク']];
 const btn=([id,ic,t,b])=>`<button class="btn" data-k="${id}"><span class="ic glass">${svg(ic)}${b?`<span class="badge">${b}</span>`:''}</span>${t}</button>`;
 const $=s=>document.getElementById(s);
 $('left').innerHTML=L.map(btn).join('');
@@ -322,49 +309,10 @@ try{apps=JSON.parse(localStorage.getItem('lumi-apps-v1'))}catch(e){}
 if(!Array.isArray(apps))apps=APP_PRESETS.slice();
 else{const oldUrls={'intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;end':1,'intent://x.com/#Intent;scheme=https;package=com.twitter.android;end':1,'intent://www.instagram.com/#Intent;scheme=https;package=com.instagram.android;end':1,'intent://#Intent;package=jp.naver.line.android;end':1,'intent://discord.com/#Intent;scheme=https;package=com.discord;end':1,'intent://mail.google.com/#Intent;scheme=https;package=com.google.android.gm;end':1,'intent://maps.google.com/#Intent;scheme=https;package=com.google.android.apps.maps;end':1,'intent://github.com/#Intent;scheme=https;package=com.github.android;end':1,'intent://open.spotify.com/#Intent;scheme=https;package=com.spotify.music;end':1,'https://www.amazon.co.jp/':1,'https://claude.ai/':1,'https://chatgpt.com/':1};const presetByName=Object.fromEntries(APP_PRESETS.map(a=>[a.name,a.url]));let migrated=false;apps.forEach(a=>{if(oldUrls[a.url]&&presetByName[a.name]){a.url=presetByName[a.name];migrated=true}});if(migrated)try{localStorage.setItem('lumi-apps-v1',JSON.stringify(apps))}catch(e){}}
 const saveApps=()=>{try{localStorage.setItem('lumi-apps-v1',JSON.stringify(apps))}catch(e){}};
-// intent:// はAndroidのChromeでしか動かない。Museの中（WebView）やiPhone、PCではWeb版のURLに切り替える
-const UA=navigator.userAgent||'';
-const canIntent=/Android/i.test(UA)&&/Chrome\//.test(UA)&&!/; wv\)|Version\/\d/.test(UA);
-function appWebUrl(u){
-  if(!u.startsWith('intent:'))return u;
-  const fb=u.match(/;S\.browser_fallback_url=([^;]+)/);
-  if(fb){try{return decodeURIComponent(fb[1])}catch(e){}}
-  const m=u.match(/^intent:\/\/([^#]*)#Intent;(?:.*;)?scheme=(https?)(?:;|$)/);
-  return m?m[2]+'://'+m[1]:u;
-}
-function appHref(u){return canIntent?u:appWebUrl(u)}
-let appEditing=false,appQuery='';
-function renderApps(){
-  const list=apps.map((a,i)=>({...a,i})).filter(a=>!appQuery||a.name.toLowerCase().includes(appQuery.toLowerCase()));
-  $('sh-x').innerHTML=
-   `<input class="app-search" id="app-q" placeholder="アプリを検索" autocomplete="off" value="${esc(appQuery)}">`+
-   `<div class="app-grid${appEditing?' editing':''}">`+
-   list.map(a=>`<div class="app-item"><a class="app-open" href="${esc(appHref(a.url))}"${appHref(a.url).startsWith('intent:')?'':' target="_blank" rel="noopener"'} data-open="${a.i}" aria-label="${esc(a.name)}を開く" style="display:flex;flex-direction:column;align-items:center;gap:5px;color:inherit;text-decoration:none"><span class="app-ic" style="background:${esc(a.color||'#58c9de')}">${esc((a.name||'?').slice(0,1).toUpperCase())}</span><span>${esc(a.name)}</span></a><button class="app-del" data-appdel="${a.i}" aria-label="削除">×</button></div>`).join('')+
-   `</div>`+
-   (list.length?'':'<div class="tempty">見つからなかったよ。</div>')+
-   `<div class="app-tools"><button id="app-edit">${appEditing?'編集を終わる':'編集する'}</button><button id="app-reset">最初の並びに戻す</button></div>`+
-   `<div class="app-form"><input id="app-name" placeholder="アプリ名" autocomplete="off"><input id="app-url" placeholder="開く先（URL）" autocomplete="off"><button id="app-add">アプリを追加</button></div>`+
-   `<div class="app-note">フォルダみたいに、タップでスマホのアプリが開くよ。開けないときはWeb版に落ちる。Museの中で開いたときは、アプリの代わりにWeb版が開くよ。</div>`;
-  $('app-q').oninput=e=>{appQuery=e.target.value;const pos=e.target.selectionStart;renderApps();const q=$('app-q');q.focus();q.setSelectionRange(pos,pos)};
-  $('sh-x').querySelectorAll('[data-open]').forEach(b=>b.onclick=e=>{if(appEditing)e.preventDefault()});
-  $('sh-x').querySelectorAll('[data-appdel]').forEach(b=>b.onclick=()=>{apps.splice(+b.dataset.appdel,1);saveApps();renderApps()});
-  $('app-edit').onclick=()=>{appEditing=!appEditing;renderApps()};
-  $('app-reset').onclick=()=>{if(confirm('最初の並びに戻すね。登録した分は消えるよ。')){apps=APP_PRESETS.slice();saveApps();renderApps()}};
-  $('app-add').onclick=()=>{
-    const name=$('app-name').value.trim();let url=$('app-url').value.trim();
-    if(!name||!url)return;
-    if(!/^(https?:|intent:)/.test(url))url='https://'+url;
-    const colors=['#58c9de','#c94f8c','#3d9e63','#e08a2e','#5b6ee1','#d84a4a'];
-    apps.push({name,url,color:colors[apps.length%colors.length]});
-    saveApps();renderApps();
-  };
-}
 function open(k){
-  sheet.classList.toggle('tall',k==='cal'||k==='apps');
+  sheet.classList.toggle('tall',k==='cal');
   if(k==='task'){
     $('sh-t').textContent='今日のタスク';$('sh-l').innerHTML='';renderTasks();
-  }else if(k==='apps'){
-    $('sh-t').textContent='アプリ';$('sh-l').innerHTML='';renderApps();
   }else if(k==='cal'){
     $('sh-t').textContent='収支カレンダー';$('sh-l').innerHTML='';renderCal();
   }else{
