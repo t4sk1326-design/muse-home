@@ -4,7 +4,7 @@
 - 公開リポジトリ: https://github.com/t4sk1326-design/muse-home
 - 配信URL（GitHub Pages）: https://t4sk1326-design.github.io/muse-home/
 - main ブランチのルートがそのまま配信される。push すれば数分で反映。
-- 現在の版: 星空テーマ + タスク + 収支カレンダー（sw.js キャッシュ muse-v46）
+- 現在の版: 星空テーマ + タスク + 収支カレンダー（sw.js キャッシュ muse-v47）
 
 ## ファイル
 - index.html … ホーム画面本体（HTML/CSS/JS すべて1ファイル）
@@ -30,7 +30,7 @@
 - 天気ボタンは削除済み（不要という判断）
 - アプリ一覧（タブ）: PWA版をメインで使うため残す（2026-12-16に一度外して戻した）。
   AndroidのChrome / PWAでは intent:// でアプリ本体、Museの中などではWeb版を開く
-- チャットボタン: URL登録済みなら <a href=雑談URL target=_blank> の普通のリンク。
+- チャットボタン: URL登録済みなら <a href=雑談URL> の普通のリンク（同じタブで開く。target=_blank は実機で一瞬暗転して戻るだけだった）。
   左下を1回タップで雑談（muse.ai/thread/…）を新しいタブで開く（t4sk の希望はこれだけ。凝らない）。
   タブバーは立ち絵より前面（z-index:5）。立ち絵がタブバーに被っていたのが反応しない原因だった。未登録なら登録シート、
   開く先の変更は 設定 シートの「雑談の開く先を変える」から。
