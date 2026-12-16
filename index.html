@@ -137,6 +137,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .chat-note{color:var(--soft);font-size:13px;line-height:1.7;margin-bottom:12px}
 .chat-form{display:grid;gap:8px}.chat-form input{padding:12px 14px;border-radius:14px;border:1px solid #ddd2bd;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
 .chat-form button{padding:12px;border-radius:14px;background:var(--mint);color:#fff;font-weight:700;font-size:15px}
+.req-hist{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.req-hist li{background:#fff;border-radius:14px;padding:10px 12px;font-size:14px;display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:start;white-space:pre-wrap;word-break:break-word}
+.req-hist li small{grid-column:1/-1;color:var(--soft);font-size:11px}
+.req-hist button{font-size:12px;color:var(--soft);padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.04)}
+.req-done{color:var(--mint);font-size:13px;font-weight:700;min-height:1.2em;margin-top:6px}
 .chat-change{color:var(--soft);font-size:13px;padding:8px 4px;text-decoration:underline}
 .news-item{display:block;background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;text-decoration:none;color:var(--ink)}
 .news-item .nd{font-size:12px;color:var(--soft);font-weight:700}
@@ -200,8 +205,8 @@ req:['新規依頼',[['何をお願いしますか？','ここから依頼を作
 login:['ログイン',[['アカウント未接続','ここにログイン画面が入ります']]],
 set:['設定',[['立ち絵','アカリ（正本）'],['ひとことの頻度','30秒ごと'],['キャラ','アカリ（静かに見守る、クールでやさしい子）'],['テーマ','星空']]],
 };
-const L=[['cal','cal','カレンダー'],['job','job','ジョブ進捗',3],['news','news','ニュース'],['req','send','新規依頼']];
-const R=[['login','login','ログイン'],['set','gear','設定']];
+const L=[['cal','cal','カレンダー'],['job','job','ジョブ進捗',3],['news','news','ニュース']];
+const R=[['login','login','ログイン'],['set','gear','設定'],['req','send','新規依頼']];
 const T=[['chat','chat','チャット'],['note','note','ノート'],['idea','idea','アイデア'],['task','task','タスク'],['apps','apps','アプリ']];
 const btn=([id,ic,t,b])=>`<button class="btn" data-k="${id}"><span class="ic glass">${svg(ic)}${b?`<span class="badge">${b}</span>`:''}</span>${t}</button>`;
 const $=s=>document.getElementById(s);
@@ -314,7 +319,7 @@ function renderCal(){
     };
   }
   $('bk-save').onclick=()=>{
-    const data={app:'lumi-home',version:2,exportedAt:new Date().toISOString(),tasks,ledger,apps,notes:memos.note,ideas:memos.idea};
+    const data={app:'lumi-home',version:2,exportedAt:new Date().toISOString(),tasks,ledger,apps,notes:memos.note,ideas:memos.idea,requests:reqHist()};
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
     a.download='lumi-backup-'+dstr(new Date())+'.json';a.click();
@@ -336,6 +341,7 @@ function renderCal(){
       const texts=new Set(tasks.map(t=>t.t));
       inTasks.forEach(t=>{if(!texts.has(t.t))tasks.push({t:t.t,done:!!t.done})});
       [['note',inNotes],['idea',inIdeas]].forEach(([k,arr])=>{const seen=new Set(memos[k].map(m=>String(m.id)));arr.forEach(m=>{if(!seen.has(String(m.id)))memos[k].push({id:m.id??Date.now()+Math.random(),t:m.t,at:+m.at||Date.now()})});memos[k].sort((a,b)=>b.at-a.at);saveMemo(k)});
+      if(Array.isArray(data.requests)&&data.requests.length){const cur=reqHist(),seen=new Set(cur.map(r=>r.at+'|'+r.t));saveReqHist(cur.concat(data.requests.filter(r=>r&&r.t&&!seen.has(r.at+'|'+r.t))).sort((a,b)=>b.at-a.at))}
       if(Array.isArray(data.apps)&&data.apps.length){apps=data.apps.filter(a=>a&&a.name&&a.url);saveApps()}
       saveLedger();saveTasks();taskBadge();renderCal();
       alert('読み込めたよ。ちゃんと残しておくね。');
@@ -432,6 +438,46 @@ function renderChat(edit){
     };
   }
 }
+// 新規依頼: 書いた依頼をコピーして、登録した「ホーム画面開発」スレッドを開く。貼り付けて送るのは手動。
+// 依頼先URL: lumi-req-url-v1 / 履歴: lumi-req-history-v1（[{t,at}]、新しい順、最大30件）
+function reqHist(){try{const h=JSON.parse(localStorage.getItem('lumi-req-history-v1'));return Array.isArray(h)?h:[]}catch(e){return []}}
+function saveReqHist(h){try{localStorage.setItem('lumi-req-history-v1',JSON.stringify(h.slice(0,30)))}catch(e){}}
+function copyText(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(()=>true,()=>legacyCopy(t));
+  return Promise.resolve(legacyCopy(t));
+}
+function legacyCopy(t){try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}}
+function renderReq(edit){
+  let u='';try{u=localStorage.getItem('lumi-req-url-v1')||''}catch(e){}
+  if(!u||edit){
+    $('sh-x').innerHTML=`<div class="chat-note">依頼を送る先のチャットを一度だけ登録してね。Museで「ホーム画面開発」のサイドチャットを開いて、アドレスバーのURL（muse.ai/thread/…）をコピーして貼るだけ。URLはこの端末の中だけに保存される。</div><div class="chat-form"><input id="req-url" placeholder="https://muse.ai/thread/…" autocomplete="off" value="${esc(u)}"><button id="req-save">ここを依頼先にする</button></div>`;
+    $('req-save').onclick=()=>{
+      const v=$('req-url').value.trim();
+      if(!/^https:\/\/muse\.ai\/thread\//.test(v)){$('req-url').focus();return}
+      try{localStorage.setItem('lumi-req-url-v1',v)}catch(e){}
+      renderReq();
+    };
+    return;
+  }
+  const h=reqHist();
+  $('sh-x').innerHTML=`<div class="memo-form"><textarea id="req-in" placeholder="頼みたいことを書いてね"></textarea><button id="req-send">コピーしてチャットを開く</button></div><div class="req-done" id="req-done"></div>`+
+   `<div class="chat-note">チャットが開いたら、入力欄を長押しして「貼り付け」→送信してね。</div>`+
+   (h.length?`<ul class="req-hist">${h.map((r,i)=>`<li><span>${esc(r.t)}</span><button data-req-copy="${i}">コピー</button><button data-req-del="${i}">×</button><small>${esc(new Date(r.at).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}</small></li>`).join('')}</ul>`:'')+
+   `<button class="chat-change" id="req-change">依頼先を変える</button>`;
+  $('req-send').onclick=()=>{
+    const t=$('req-in').value.trim();if(!t){$('req-in').focus();return}
+    copyText(t).then(ok=>{
+      const nh=reqHist();nh.unshift({t,at:Date.now()});saveReqHist(nh);
+      if(!ok){$('req-done').textContent='コピーできなかった。下の履歴の「コピー」を押してから開いてね。';renderReqHistOnly();return}
+      $('req-done').textContent='コピーしたよ。チャットを開くね。';
+      setTimeout(()=>{location.href=u},400);
+    });
+  };
+  $('sh-x').querySelectorAll('[data-req-copy]').forEach(b=>b.onclick=()=>{const r=reqHist()[+b.dataset.reqCopy];if(r)copyText(r.t).then(ok=>{$('req-done').textContent=ok?'コピーしたよ。':'コピーできなかった。'})});
+  $('sh-x').querySelectorAll('[data-req-del]').forEach(b=>b.onclick=()=>{const nh=reqHist();nh.splice(+b.dataset.reqDel,1);saveReqHist(nh);renderReq()});
+  $('req-change').onclick=()=>renderReq(true);
+}
+function renderReqHistOnly(){const d=$('req-done').textContent,v=$('req-in').value;renderReq();$('req-done').textContent=d;$('req-in').value=v}
 function open(k){
   sheet.classList.toggle('tall',k==='cal'||k==='apps'||k==='news'||k==='note'||k==='idea');
   if(k==='task'){
@@ -444,6 +490,8 @@ function open(k){
     $('sh-t').textContent='収支カレンダー';$('sh-l').innerHTML='';renderCal();
   }else if(k==='news'){
     $('sh-t').textContent='ニュース';$('sh-l').innerHTML='';renderNews();
+  }else if(k==='req'){
+    $('sh-t').textContent='新規依頼';$('sh-l').innerHTML='';renderReq();
   }else if(k==='chat'){
     $('sh-t').textContent='チャット';$('sh-l').innerHTML='';renderChat();
   }else{
@@ -457,7 +505,7 @@ document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>open(b.dataset.k));
 // チャットタブ: 雑談URLが登録済みなら、普通のリンクとして雑談を開く（JSを介さないので確実に開く）。
 // PWAの外のURLなので、Androidではブラウザのタブが上に重なって開き、閉じるとホームに戻る。
 // 開く先の変更は 設定 から。
-const APP_VER='v47';
+const APP_VER='v48';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   const old=document.querySelector('.tab[data-k="chat"]');if(!old)return;
