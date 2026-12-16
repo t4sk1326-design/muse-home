@@ -420,7 +420,7 @@ function chatIntent(u){
 function renderChat(edit){
   let u='';try{u=localStorage.getItem('lumi-chat-url-v1')||''}catch(e){}
   if(u&&!edit){
-    $('sh-x').innerHTML=`<button class="chat-open" id="chat-go" style="width:100%">アカリと話す</button><div class="chat-note">雑談のサイドチャットが開くよ。<br><a href="${esc(u)}" target="_blank" rel="noopener">開かないときは、こちらを長押しして新しいタブで開いてね</a></div><button class="chat-change" id="chat-change">開く先を変える</button>`;
+    $('sh-x').innerHTML=`<button class="chat-open" id="chat-go" style="width:100%">アカリと話す（雑談）</button><a class="chat-open" style="background:#fff;color:var(--ink);border:1px solid #ddd2bd" href="intent://muse.ai/#Intent;scheme=https;package=com.facebook.aura;S.browser_fallback_url=https%3A%2F%2Fmuse.ai%2F;end">Museアプリを開く</a><div class="chat-note">雑談のサイドチャットが開くよ。<br><a href="${esc(u)}" target="_blank" rel="noopener">開かないときは、こちらを長押しして新しいタブで開いてね</a></div><button class="chat-change" id="chat-change">開く先を変える</button>`;
     $('chat-go').onclick=()=>{location.href=u};
     $('chat-change').onclick=()=>renderChat(true);
   }else{
