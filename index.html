@@ -133,6 +133,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .backup button{padding:11px 8px;border-radius:12px;background:rgba(255,255,255,.75);font-weight:700;font-size:13px;color:var(--ink)}
 .backup-note{grid-column:1/-1;font-size:11px;color:var(--soft);text-align:center}
 .news-meta{color:var(--soft);font-size:13px;margin:-4px 0 12px}
+.chat-open{display:block;text-align:center;padding:16px;border-radius:16px;background:var(--mint);color:#fff;font-weight:800;font-size:17px;text-decoration:none;margin-bottom:12px}
+.chat-note{color:var(--soft);font-size:13px;line-height:1.7;margin-bottom:12px}
+.chat-form{display:grid;gap:8px}.chat-form input{padding:12px 14px;border-radius:14px;border:1px solid #ddd2bd;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
+.chat-form button{padding:12px;border-radius:14px;background:var(--mint);color:#fff;font-weight:700;font-size:15px}
+.chat-change{color:var(--soft);font-size:13px;padding:8px 4px;text-decoration:underline}
 .news-item{display:block;background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;text-decoration:none;color:var(--ink)}
 .news-item .nd{font-size:12px;color:var(--soft);font-weight:700}
 .news-item strong{display:block;font-size:15px;line-height:1.5;margin:4px 0 6px}
@@ -202,10 +207,7 @@ const btn=([id,ic,t,b])=>`<button class="btn" data-k="${id}"><span class="ic gla
 const $=s=>document.getElementById(s);
 $('left').innerHTML=L.map(btn).join('');
 $('right').innerHTML=R.map(btn).join('');
-const CHAT_URL='intent://muse.ai/#Intent;scheme=https;package=com.facebook.aura;S.browser_fallback_url=https%3A%2F%2Fmuse.ai%2F;end';
-$('tabs').innerHTML=T.map(([id,ic,t],i)=>id==='chat'
- ?`<a class="tab" href="${CHAT_URL}" aria-label="${t}（アカリと話す）">${svg(ic)}</a>`
- :`<button class="tab" role="tab" data-k="${id}" aria-label="${t}" aria-selected="false">${svg(ic)}</button>`).join('');
+$('tabs').innerHTML=T.map(([id,ic,t],i)=>`<button class="tab" role="tab" data-k="${id}" aria-label="${t}" aria-selected="false">${svg(ic)}</button>`).join('');
 
 const sheet=$('sheet');
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -411,6 +413,25 @@ function renderNews(){
     if(d&&Array.isArray(d.articles))drawNews(d.articles);
   }).catch(()=>{});
 }
+
+function chatIntent(u){
+  try{const x=new URL(u);return 'intent://'+x.host+x.pathname+'#Intent;scheme=https;package=com.facebook.aura;S.browser_fallback_url='+encodeURIComponent(u)+';end'}catch(e){return u}
+}
+function renderChat(edit){
+  let u='';try{u=localStorage.getItem('lumi-chat-url-v1')||''}catch(e){}
+  if(u&&!edit){
+    $('sh-x').innerHTML=`<a class="chat-open" href="${esc(chatIntent(u))}">アカリと話す</a><div class="chat-note">雑談のサイドチャットが開くよ。</div><button class="chat-change" id="chat-change">開く先を変える</button>`;
+    $('chat-change').onclick=()=>renderChat(true);
+  }else{
+    $('sh-x').innerHTML=`<div class="chat-note">雑談のサイドチャットを直接開くために、そのチャットのURLを一度だけ登録してね。Museで「雑談」を開いて、アドレスバーのURL（muse.ai/thread/…）をコピーして貼るだけ。URLはこの端末の中だけに保存される。</div><div class="chat-form"><input id="chat-url" placeholder="https://muse.ai/thread/…" autocomplete="off" value="${esc(u)}"><button id="chat-save">このチャットを開く先にする</button></div>`;
+    $('chat-save').onclick=()=>{
+      const v=$('chat-url').value.trim();
+      if(!/^https:\/\/muse\.ai\/thread\//.test(v)){$('chat-url').focus();return}
+      try{localStorage.setItem('lumi-chat-url-v1',v)}catch(e){}
+      renderChat();
+    };
+  }
+}
 function open(k){
   sheet.classList.toggle('tall',k==='cal'||k==='apps'||k==='news'||k==='note'||k==='idea');
   if(k==='task'){
@@ -423,6 +444,8 @@ function open(k){
     $('sh-t').textContent='収支カレンダー';$('sh-l').innerHTML='';renderCal();
   }else if(k==='news'){
     $('sh-t').textContent='ニュース';$('sh-l').innerHTML='';renderNews();
+  }else if(k==='chat'){
+    $('sh-t').textContent='チャット';$('sh-l').innerHTML='';renderChat();
   }else{
     const [t,items]=D[k];$('sh-t').textContent=t;$('sh-x').innerHTML='';
     $('sh-l').innerHTML=items.map(([a,b,p])=>`<li><strong>${a}</strong><span>${b}</span>${p!=null?`<div class="bar"><b style="width:${p}%"></b></div>`:''}</li>`).join('');
