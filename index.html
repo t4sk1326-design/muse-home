@@ -50,8 +50,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .m-tilt .room::before{translate:calc(var(--tx,0px)*-.5) calc(var(--ty,0px)*-.5)}
 .m-sway .chara{animation:swayC 9s ease-in-out infinite alternate}
 .m-sway .room::before{animation:swayB 9s ease-in-out infinite alternate}
-@keyframes swayC{0%{translate:-10px 2px}50%{translate:0 -1px}100%{translate:10px 2px}}
-@keyframes swayB{0%{translate:5px -1px}50%{translate:0 .5px}100%{translate:-5px -1px}}
+@keyframes swayC{0%{translate:-5px 1px}50%{translate:0 -.5px}100%{translate:5px 1px}}
+@keyframes swayB{0%{translate:2.5px -.5px}50%{translate:0 .25px}100%{translate:-2.5px -.5px}}
 .m-sway .chara.tap{animation:swayC 9s ease-in-out infinite alternate,tap .55s ease-out}
 .motion-list{display:grid;gap:8px;margin:4px 0 14px}
 .motion-list button{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:14px;background:#fff;font-size:15px;text-align:left}
@@ -547,7 +547,7 @@ document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>open(b.dataset.k));
 // チャットタブ: 雑談URLが登録済みなら、普通のリンクとして雑談を開く（JSを介さないので確実に開く）。
 // PWAの外のURLなので、Androidではブラウザのタブが上に重なって開き、閉じるとホームに戻る。
 // 開く先の変更は 設定 から。
-const APP_VER='v54';
+const APP_VER='v55';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   const old=document.querySelector('.tab[data-k="chat"]');if(!old)return;
