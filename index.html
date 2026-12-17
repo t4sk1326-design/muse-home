@@ -205,9 +205,9 @@ req:['新規依頼',[['何をお願いしますか？','ここから依頼を作
 login:['ログイン',[['アカウント未接続','ここにログイン画面が入ります']]],
 set:['設定',[['立ち絵','アカリ（正本）'],['ひとことの頻度','30秒ごと'],['キャラ','アカリ（静かに見守る、クールでやさしい子）'],['テーマ','星空']]],
 };
-const L=[['cal','cal','カレンダー'],['job','job','ジョブ進捗',3],['news','news','ニュース']];
-const R=[['login','login','ログイン'],['set','gear','設定'],['req','send','新規依頼']];
-const T=[['chat','chat','チャット'],['note','note','ノート'],['idea','idea','アイデア'],['task','task','タスク'],['apps','apps','アプリ']];
+const L=[['cal','cal','カレンダー'],['news','news','ニュース']];
+const R=[['set','gear','設定'],['req','send','新規依頼']];
+const T=[['chat','chat','チャット'],['idea','idea','アイデア'],['task','task','タスク'],['apps','apps','アプリ']];
 const btn=([id,ic,t,b])=>`<button class="btn" data-k="${id}"><span class="ic glass">${svg(ic)}${b?`<span class="badge">${b}</span>`:''}</span>${t}</button>`;
 const $=s=>document.getElementById(s);
 $('left').innerHTML=L.map(btn).join('');
@@ -249,6 +249,9 @@ const MEMO={
 let memos={};
 for(const k in MEMO){try{memos[k]=JSON.parse(localStorage.getItem(MEMO[k].key))||[]}catch(e){memos[k]=[]}if(!Array.isArray(memos[k]))memos[k]=[]}
 const saveMemo=k=>{try{localStorage.setItem(MEMO[k].key,JSON.stringify(memos[k]))}catch(e){}};
+// ノートは廃止（v51）。残っているノートはアイデアへ移す（消さない）。
+function mergeNotes(){if(!memos.note.length)return;const seen=new Set(memos.idea.map(m=>String(m.id)));memos.note.forEach(m=>{if(!seen.has(String(m.id)))memos.idea.push(m)});memos.idea.sort((a,b)=>b.at-a.at);saveMemo('idea');memos.note=[];saveMemo('note')}
+mergeNotes();
 function renderMemo(kind){
   const c=MEMO[kind],list=memos[kind];
   const fmt=ts=>{const d=new Date(ts);return `${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
@@ -301,7 +304,7 @@ function renderCal(){
    `<div class="cal-grid">${'日月火水木金土'.split('').map((w,i)=>`<div class="cal-dow${i===0?' sun':i===6?' sat':''}">${w}</div>`).join('')}${cells}</div>`+
    `<div class="cal-hint">日付をタップすると、その日の収支を記録できるよ</div>`+
    `<div class="cal-totals">${tot('月間',monthList)}${tot('年間',yearList)}${tot('累計',ledger)}</div>`+
-   `<div class="backup"><button id="bk-save">バックアップを保存</button><button id="bk-load">バックアップを読み込む</button><span class="backup-note">タスク・収支・ノート・アイデア・雑談の開く先をファイルに保存するよ。記録は外に出ない。</span><input type="file" id="bk-file" accept=".json,application/json" hidden></div>`+
+   `<div class="backup"><button id="bk-save">バックアップを保存</button><button id="bk-load">バックアップを読み込む</button><span class="backup-note">タスク・収支・アイデア・雑談の開く先をファイルに保存するよ。記録は外に出ない。</span><input type="file" id="bk-file" accept=".json,application/json" hidden></div>`+
    modal;
   $('cal-prev').onclick=()=>{calCursor.setMonth(calCursor.getMonth()-1);renderCal()};
   $('cal-next').onclick=()=>{calCursor.setMonth(calCursor.getMonth()+1);renderCal()};
@@ -346,7 +349,7 @@ function renderCal(){
       if(Array.isArray(data.requests)&&data.requests.length){const cur=reqHist(),seen=new Set(cur.map(r=>r.at+'|'+r.t));saveReqHist(cur.concat(data.requests.filter(r=>r&&r.t&&!seen.has(r.at+'|'+r.t))).sort((a,b)=>b.at-a.at))}
       if(Array.isArray(data.apps)&&data.apps.length){apps=data.apps.filter(a=>a&&a.name&&a.url);saveApps()}
       if(inChatUrl){try{localStorage.setItem('lumi-chat-url-v1',inChatUrl)}catch(e){}syncChatTab()}
-      saveLedger();saveTasks();taskBadge();renderCal();
+      mergeNotes();saveLedger();saveTasks();taskBadge();renderCal();
       alert('読み込めたよ。ちゃんと残しておくね。');
     }catch(e){alert('そのファイルは読み込めなかったよ。')}
   };
@@ -510,7 +513,7 @@ document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>open(b.dataset.k));
 // チャットタブ: 雑談URLが登録済みなら、普通のリンクとして雑談を開く（JSを介さないので確実に開く）。
 // PWAの外のURLなので、Androidではブラウザのタブが上に重なって開き、閉じるとホームに戻る。
 // 開く先の変更は 設定 から。
-const APP_VER='v50';
+const APP_VER='v51';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   const old=document.querySelector('.tab[data-k="chat"]');if(!old)return;
