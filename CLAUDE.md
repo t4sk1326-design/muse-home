@@ -4,11 +4,12 @@
 - 公開リポジトリ: https://github.com/t4sk1326-design/muse-home
 - 配信URL（GitHub Pages）: https://t4sk1326-design.github.io/muse-home/
 - main ブランチのルートがそのまま配信される。push すれば数分で反映。
-- 現在の版: 星空テーマ + タスク + 収支カレンダー + 新規依頼（sw.js キャッシュ muse-v52）
+- 現在の版: 星空テーマ + タスク + 収支カレンダー + 新規依頼（sw.js キャッシュ muse-v53）
 
 ## ファイル
 - index.html … ホーム画面本体（HTML/CSS/JS すべて1ファイル）
 - lumi.webp … ルミの立ち絵（背景抜き、720x960）
+- lumi-blink.webp … まばたき用。目の部分だけの差分（同じ720x960、他は透明）。t4sk 提供の目閉じ絵から切り出し
 - sky.webp … 背景（星空）
 - manifest.webmanifest / sw.js / icon-192.png / icon-512.png … PWA用
 
@@ -47,6 +48,7 @@
   既存のノートは起動時と読み込み時にアイデアへ移す（mergeNotes）。lumi-notes-v1 は空になる。
 - アカリの動き（おためし, v52）: 設定シートで 呼吸 / 浮遊 / タップ反応 / 光の演出 / 傾き連動 を個別にオン/オフ。
   キー: lumi-motion-v1（配列）。#phone に m-breath などのクラスを付けて CSS で動かす。初期状態はすべてオフ。
+  v53 で まばたき を追加（lumi-blink.webp を120msだけ重ねる、3〜6秒おき）。
   端末の「アニメーション削除」設定がオンだと動かない（prefers-reduced-motion）。
 
 ## まだサンプルのもの

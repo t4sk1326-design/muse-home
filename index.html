@@ -31,14 +31,16 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .chara img{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35)) drop-shadow(0 0 9px rgba(120,200,255,.4))}
 /* アカリの動き（おためし, v52）: #phone に m-breath / m-float / m-tap / m-glow / m-tilt を付けると有効 */
 .mv-f,.mv-b{display:block}
-.mv-b{transform-origin:50% 100%}
+.mv-b{transform-origin:50% 100%;position:relative}
+.chara img.blink{position:absolute;left:0;top:0;width:100%;height:auto;filter:none!important;animation:none!important;opacity:0;pointer-events:none}
+.chara img.blink.on{opacity:1}
 .m-breath .mv-b{animation:breath 4.2s ease-in-out infinite}
 @keyframes breath{0%,100%{scale:1 1}50%{scale:1.004 1.012}}
 .m-float .mv-f{animation:float 6s ease-in-out infinite}
 @keyframes float{0%,100%{translate:0 0}50%{translate:0 -1.6cqh}}
 .chara.tap{animation:tap .55s ease-out}
 @keyframes tap{0%{scale:1;rotate:0deg}30%{scale:1.025;rotate:-1.6deg}60%{scale:.995;rotate:1deg}100%{scale:1;rotate:0deg}}
-.m-glow .chara img{animation:glow 3.6s ease-in-out infinite}
+.m-glow .chara img:not(.blink){animation:glow 3.6s ease-in-out infinite}
 @keyframes glow{0%,100%{filter:drop-shadow(0 6px 18px rgba(0,0,0,.35)) drop-shadow(0 0 9px rgba(120,200,255,.4))}50%{filter:drop-shadow(0 6px 18px rgba(0,0,0,.35)) drop-shadow(0 0 22px rgba(140,225,255,.85))}}
 .spark{position:absolute;width:6px;height:6px;border-radius:50%;background:#dff6ff;box-shadow:0 0 8px 2px rgba(150,225,255,.9);opacity:0;pointer-events:none;display:none}
 .m-glow .spark{display:block;animation:spark 5s ease-in-out infinite}
@@ -187,7 +189,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   </div>
 
   <button class="chara" id="chara" aria-label="アカリに話しかける">
-    <span class="mv-f"><span class="mv-b"><img src="lumi.webp" alt="アカリ"></span></span>
+    <span class="mv-f"><span class="mv-b"><img src="lumi.webp" alt="アカリ"><img class="blink" id="blink" src="lumi-blink.webp" alt=""></span></span>
   </button>
 
   <section class="clock glass" aria-label="時計">
@@ -540,7 +542,7 @@ document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>open(b.dataset.k));
 // チャットタブ: 雑談URLが登録済みなら、普通のリンクとして雑談を開く（JSを介さないので確実に開く）。
 // PWAの外のURLなので、Androidではブラウザのタブが上に重なって開き、閉じるとホームに戻る。
 // 開く先の変更は 設定 から。
-const APP_VER='v52';
+const APP_VER='v53';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   const old=document.querySelector('.tab[data-k="chat"]');if(!old)return;
@@ -580,7 +582,7 @@ ch.onclick=()=>{say();if(motion.includes('tap')){ch.classList.remove('tap');void
 ch.addEventListener('animationend',()=>ch.classList.remove('tap'));
 
 // アカリの動き（おためし）。設定シートで1つずつオン/オフ。保存キー: lumi-motion-v1（配列）
-const MOTIONS=[['breath','呼吸','ゆっくり小さく上下する'],['float','ふわっと浮遊','大きめにゆっくり漂う'],['tap','タップに反応','触ると少し跳ねて傾く'],['glow','光の演出','ヘッドホンの光と星の粒'],['tilt','傾きに連動','スマホを傾けると奥行きが出る']];
+const MOTIONS=[['breath','呼吸','ゆっくり小さく上下する'],['float','ふわっと浮遊','大きめにゆっくり漂う'],['tap','タップに反応','触ると少し跳ねて傾く'],['glow','光の演出','ヘッドホンの光と星の粒'],['tilt','傾きに連動','スマホを傾けると奥行きが出る'],['blink','まばたき','ときどき目を閉じる']];
 let motion=[];try{motion=JSON.parse(localStorage.getItem('lumi-motion-v1'))||[]}catch(e){}if(!Array.isArray(motion))motion=[];
 function applyMotion(){const ph=$('phone');MOTIONS.forEach(([k])=>ph.classList.toggle('m-'+k,motion.includes(k)));if(motion.includes('tilt'))startTilt()}
 function motionHTML(){return '<div class="tmeta">アカリの動き（おためし）。タップでオン/オフ。</div><div class="motion-list">'+MOTIONS.map(([k,t,d])=>`<button data-motion="${k}"><span>${t}<small>${d}</small></span><b class="${motion.includes(k)?'on':'off'}">${motion.includes(k)?'オン':'オフ'}</b></button>`).join('')+'</div>'}
@@ -598,6 +600,9 @@ function startTilt(){
   go();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tilt0=null});
+// まばたき: 目を閉じた差分（lumi-blink.webp、目の部分だけ）を一瞬重ねる
+function blinkOnce(){const e=$('blink');e.classList.add('on');setTimeout(()=>e.classList.remove('on'),120)}
+(function blinkLoop(){setTimeout(()=>{if(motion.includes('blink')&&!document.hidden){blinkOnce();if(Math.random()<.2)setTimeout(blinkOnce,260)}blinkLoop()},2800+Math.random()*3500)})();
 applyMotion();
 try{
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
