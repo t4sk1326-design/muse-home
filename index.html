@@ -29,6 +29,28 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .chara{position:absolute;left:50%;bottom:-6%;transform:translateX(-50%);width:109%;display:block}
 .chara img{-webkit-mask-image:linear-gradient(#000 92%,transparent);mask-image:linear-gradient(#000 92%,transparent)}
 .chara img{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35)) drop-shadow(0 0 9px rgba(120,200,255,.4))}
+/* アカリの動き（おためし, v52）: #phone に m-breath / m-float / m-tap / m-glow / m-tilt を付けると有効 */
+.mv-f,.mv-b{display:block}
+.mv-b{transform-origin:50% 100%}
+.m-breath .mv-b{animation:breath 4.2s ease-in-out infinite}
+@keyframes breath{0%,100%{scale:1 1}50%{scale:1.004 1.012}}
+.m-float .mv-f{animation:float 6s ease-in-out infinite}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -1.6cqh}}
+.chara.tap{animation:tap .55s ease-out}
+@keyframes tap{0%{scale:1;rotate:0deg}30%{scale:1.025;rotate:-1.6deg}60%{scale:.995;rotate:1deg}100%{scale:1;rotate:0deg}}
+.m-glow .chara img{animation:glow 3.6s ease-in-out infinite}
+@keyframes glow{0%,100%{filter:drop-shadow(0 6px 18px rgba(0,0,0,.35)) drop-shadow(0 0 9px rgba(120,200,255,.4))}50%{filter:drop-shadow(0 6px 18px rgba(0,0,0,.35)) drop-shadow(0 0 22px rgba(140,225,255,.85))}}
+.spark{position:absolute;width:6px;height:6px;border-radius:50%;background:#dff6ff;box-shadow:0 0 8px 2px rgba(150,225,255,.9);opacity:0;pointer-events:none;display:none}
+.m-glow .spark{display:block;animation:spark 5s ease-in-out infinite}
+@keyframes spark{0%,100%{opacity:0;translate:0 0;scale:.4}40%{opacity:1;scale:1}80%{opacity:0;translate:0 -6cqh;scale:.6}}
+.chara,.room::before{transition:translate .25s ease-out}
+.m-tilt .chara{translate:var(--tx,0) var(--ty,0)}
+.m-tilt .room::before{translate:calc(var(--tx,0px)*-.5) calc(var(--ty,0px)*-.5)}
+.motion-list{display:grid;gap:8px;margin:4px 0 14px}
+.motion-list button{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:14px;background:#fff;font-size:15px;text-align:left}
+.motion-list button small{display:block;color:var(--soft);font-size:12px;font-weight:400;margin-top:2px}
+.motion-list button b.on{color:#fff;background:var(--mint);border-radius:10px;padding:3px 9px;font-size:12px}
+.motion-list button b.off{color:var(--soft);background:rgba(0,0,0,.05);border-radius:10px;padding:3px 9px;font-size:12px}
 /* widgets */
 .glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--line);box-shadow:0 8px 24px rgba(120,90,50,.16)}
 .clock{position:absolute;right:4%;text-align:right;top:calc(3.5% + env(safe-area-inset-top,0px));width:max-content;min-width:47%;padding:2.8cqh 5.5cqw 2.4cqh;border-radius:26px}
@@ -157,10 +179,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <body>
 <main class="phone" id="phone">
   <div class="room" aria-hidden="true">
+    <span class="spark" style="left:22%;top:52%;animation-delay:0s"></span>
+    <span class="spark" style="left:74%;top:48%;animation-delay:1.3s"></span>
+    <span class="spark" style="left:35%;top:40%;animation-delay:2.6s"></span>
+    <span class="spark" style="left:66%;top:62%;animation-delay:3.4s"></span>
+    <span class="spark" style="left:15%;top:68%;animation-delay:4.1s"></span>
   </div>
 
   <button class="chara" id="chara" aria-label="アカリに話しかける">
-    <img src="lumi.webp" alt="アカリ">
+    <span class="mv-f"><span class="mv-b"><img src="lumi.webp" alt="アカリ"></span></span>
   </button>
 
   <section class="clock glass" aria-label="時計">
@@ -505,7 +532,7 @@ function open(k){
   }else{
     const [t,items]=D[k];$('sh-t').textContent=t;$('sh-x').innerHTML='';
     $('sh-l').innerHTML=items.map(([a,b,p])=>`<li><strong>${a}</strong><span>${b}</span>${p!=null?`<div class="bar"><b style="width:${p}%"></b></div>`:''}</li>`).join('');
-    if(k==='set'){$('sh-x').innerHTML='<button class="chat-change" id="set-chat">雑談の開く先を変える</button><div class="chat-note">画面の版: '+APP_VER+'</div>';$('set-chat').onclick=()=>{$('sh-t').textContent='チャット';$('sh-l').innerHTML='';renderChat(true)}}
+    if(k==='set'){$('sh-x').innerHTML=motionHTML()+'<button class="chat-change" id="set-chat">雑談の開く先を変える</button><div class="chat-note">画面の版: '+APP_VER+'</div>';$('set-chat').onclick=()=>{$('sh-t').textContent='チャット';$('sh-l').innerHTML='';renderChat(true)};bindMotion()}
   }
   sheet.classList.add('open');
 }
@@ -513,7 +540,7 @@ document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>open(b.dataset.k));
 // チャットタブ: 雑談URLが登録済みなら、普通のリンクとして雑談を開く（JSを介さないので確実に開く）。
 // PWAの外のURLなので、Androidではブラウザのタブが上に重なって開き、閉じるとホームに戻る。
 // 開く先の変更は 設定 から。
-const APP_VER='v51';
+const APP_VER='v52';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   const old=document.querySelector('.tab[data-k="chat"]');if(!old)return;
@@ -549,7 +576,29 @@ function say(){
 $('bubble').onclick=say;setInterval(say,30000);
 
 const ch=$('chara');
-ch.onclick=say;
+ch.onclick=()=>{say();if(motion.includes('tap')){ch.classList.remove('tap');void ch.offsetWidth;ch.classList.add('tap')}};
+ch.addEventListener('animationend',()=>ch.classList.remove('tap'));
+
+// アカリの動き（おためし）。設定シートで1つずつオン/オフ。保存キー: lumi-motion-v1（配列）
+const MOTIONS=[['breath','呼吸','ゆっくり小さく上下する'],['float','ふわっと浮遊','大きめにゆっくり漂う'],['tap','タップに反応','触ると少し跳ねて傾く'],['glow','光の演出','ヘッドホンの光と星の粒'],['tilt','傾きに連動','スマホを傾けると奥行きが出る']];
+let motion=[];try{motion=JSON.parse(localStorage.getItem('lumi-motion-v1'))||[]}catch(e){}if(!Array.isArray(motion))motion=[];
+function applyMotion(){const ph=$('phone');MOTIONS.forEach(([k])=>ph.classList.toggle('m-'+k,motion.includes(k)));if(motion.includes('tilt'))startTilt()}
+function motionHTML(){return '<div class="tmeta">アカリの動き（おためし）。タップでオン/オフ。</div><div class="motion-list">'+MOTIONS.map(([k,t,d])=>`<button data-motion="${k}"><span>${t}<small>${d}</small></span><b class="${motion.includes(k)?'on':'off'}">${motion.includes(k)?'オン':'オフ'}</b></button>`).join('')+'</div>'}
+function bindMotion(){$('sh-x').querySelectorAll('[data-motion]').forEach(b=>b.onclick=()=>{const k=b.dataset.motion;if(k==='tilt'&&!motion.includes(k)&&window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().catch(()=>{});motion=motion.includes(k)?motion.filter(x=>x!==k):motion.concat(k);try{localStorage.setItem('lumi-motion-v1',JSON.stringify(motion))}catch(e){}applyMotion();const on=motion.includes(k),f=b.querySelector('b');f.className=on?'on':'off';f.textContent=on?'オン':'オフ'})}
+let tiltOn=false,tilt0=null;
+function startTilt(){
+  if(tiltOn)return;tiltOn=true;
+  const go=()=>window.addEventListener('deviceorientation',e=>{
+    if(!motion.includes('tilt')||e.beta==null)return;
+    if(!tilt0)tilt0={b:e.beta,g:e.gamma};
+    const cl=v=>Math.max(-1,Math.min(1,v));
+    const x=cl((e.gamma-tilt0.g)/20),y=cl((e.beta-tilt0.b)/20);
+    const ph=$('phone');ph.style.setProperty('--tx',(x*10).toFixed(1)+'px');ph.style.setProperty('--ty',(y*8).toFixed(1)+'px');
+  });
+  go();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tilt0=null});
+applyMotion();
 try{
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   let reloaded=false;
