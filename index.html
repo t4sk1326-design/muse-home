@@ -435,12 +435,10 @@ function renderApps(){
    (list.length?'':'<div class="tempty">見つからなかったよ。</div>')+
    `<div class="app-tools"><button id="app-edit">${appEditing?'編集を終わる':'編集する'}</button><button id="app-reset">最初の並びに戻す</button></div>`+
    `<div class="app-form"><input id="app-name" placeholder="アプリ名" autocomplete="off"><input id="app-url" placeholder="開く先（URL）" autocomplete="off"><button id="app-add">アプリを追加</button></div>`+
-   `<div class="app-form"><input id="research-url" placeholder="MuseリサーチのURL（端末内だけに保存）" autocomplete="off" value="${esc(localStorage.getItem('lumi-research-url-v1')||'')}"><button id="research-save">Museリサーチの開く先を保存</button></div>`+
    `<div class="app-note">フォルダみたいに、タップでスマホのアプリが開くよ。開けないときはWeb版に落ちる。Museの中から開くと止められることがあるから、そのときはPWA版で試してね。</div>`;
   $('app-q').oninput=e=>{appQuery=e.target.value;const pos=e.target.selectionStart;renderApps();const q=$('app-q');q.focus();q.setSelectionRange(pos,pos)};
   $('sh-x').querySelectorAll('[data-open]').forEach(b=>b.onclick=e=>{if(appEditing)e.preventDefault()});
   $('sh-x').querySelectorAll('[data-appdel]').forEach(b=>b.onclick=()=>{apps.splice(+b.dataset.appdel,1);saveApps();renderApps()});
-  $('research-save').onclick=()=>{const u=$('research-url').value.trim();if(/^https:\/\/muse\.ai\//.test(u)){localStorage.setItem('lumi-research-url-v1',u);renderApps()}else{alert('muse.aiのURLを貼ってね')}};
   $('app-edit').onclick=()=>{appEditing=!appEditing;renderApps()};
   $('app-reset').onclick=()=>{if(confirm('最初の並びに戻すね。登録した分は消えるよ。')){apps=APP_PRESETS.slice();saveApps();renderApps()}};
   $('app-add').onclick=()=>{
