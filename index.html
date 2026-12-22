@@ -402,7 +402,7 @@ const APP_PRESETS=[
 {name:'Amazon',url:'intent://www.amazon.co.jp/#Intent;scheme=https;package=com.amazon.mShop.android.shopping;S.browser_fallback_url=https%3A%2F%2Fwww.amazon.co.jp%2F;end',color:'#e08a2e'},
 {name:'Claude',url:'intent://claude.ai/#Intent;scheme=https;package=com.anthropic.claude;S.browser_fallback_url=https%3A%2F%2Fclaude.ai%2F;end',color:'#c96f4a'},
 {name:'ChatGPT',url:'intent://chatgpt.com/#Intent;scheme=https;package=com.openai.chatgpt;S.browser_fallback_url=https%3A%2F%2Fchatgpt.com%2F;end',color:'#3d8f7a'},
-{name:'Muse',url:'intent://#Intent;scheme=hatch;package=com.facebook.aura;S.browser_fallback_url=https%3A%2F%2Fmuse.ai%2F;end',color:'#7a6fd0'},{name:'Museリサーチ',url:'intent://#Intent;scheme=hatch;package=com.facebook.aura;S.browser_fallback_url=https%3A%2F%2Fmuse.ai%2F;end',color:'#4a90d9'},
+{name:'Muse',url:'https://muse.ai/',color:'#7a6fd0'},{name:'Museリサーチ',url:'https://muse.ai/',color:'#4a90d9'},
 {name:'iSPEED',url:'intent://www.rakuten-sec.co.jp/#Intent;scheme=https;package=jp.co.rakuten_sec.ispeed;S.browser_fallback_url=https%3A%2F%2Fwww.rakuten-sec.co.jp%2F;end',color:'#c8102e'},
 {name:'bitFlyer',url:'intent://bitflyer.com/#Intent;scheme=https;package=com.bitflyer.android.bfwallet;S.browser_fallback_url=https%3A%2F%2Fbitflyer.com%2F;end',color:'#1a6fc4'},
 {name:'TradingView',url:'intent://www.tradingview.com/#Intent;scheme=https;package=com.tradingview.tradingviewapp;S.browser_fallback_url=https%3A%2F%2Fwww.tradingview.com%2F;end',color:'#2962ff'},
@@ -422,6 +422,7 @@ else{const oldUrls={'intent://www.youtube.com/#Intent;scheme=https;package=com.g
 try{if(!localStorage.getItem('lumi-apps-finance-v1')){const finNames=['iSPEED','bitFlyer','TradingView','bitbank','DMMマイカ','楽天カード','Y!ファイナンス','Uniswap','三井住友銀行','MetaMask','moomoo','認証システム'];finNames.forEach(n=>{if(!apps.some(a=>a.name===n)){const pr=APP_PRESETS.find(a=>a.name===n);if(pr)apps.push({...pr})}});localStorage.setItem('lumi-apps-v1',JSON.stringify(apps));localStorage.setItem('lumi-apps-finance-v1','1')}}catch(e){}
 try{if(!localStorage.getItem('lumi-apps-muse-v1')){if(!apps.some(a=>a.name==='Muse')){const pr=APP_PRESETS.find(a=>a.name==='Muse');if(pr)apps.push({...pr})}localStorage.setItem('lumi-apps-v1',JSON.stringify(apps));localStorage.setItem('lumi-apps-muse-v1','1')}}catch(e){}
 try{if(!localStorage.getItem('lumi-apps-research-v1')){if(!apps.some(a=>a.name==='Museリサーチ')){const pr=APP_PRESETS.find(a=>a.name==='Museリサーチ');if(pr)apps.push({...pr})}localStorage.setItem('lumi-apps-v1',JSON.stringify(apps));localStorage.setItem('lumi-apps-research-v1','1')}}catch(e){}
+try{if(!localStorage.getItem('lumi-apps-muse-link-v2')){let ch=false;apps.forEach(a=>{if((a.name==='Muse'||a.name==='Museリサーチ')&&a.url.startsWith('intent://#Intent;scheme=hatch')){a.url='https://muse.ai/';ch=true}});if(ch)localStorage.setItem('lumi-apps-v1',JSON.stringify(apps));localStorage.setItem('lumi-apps-muse-link-v2','1')}}catch(e){}
 const saveApps=()=>{try{localStorage.setItem('lumi-apps-v1',JSON.stringify(apps))}catch(e){}};
 let appEditing=false,appQuery='';
 function renderApps(){
