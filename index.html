@@ -101,6 +101,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .tempty{background:#fff;border-radius:16px;padding:16px;font-size:15px;color:var(--soft);margin-bottom:10px}
 .tclear{color:var(--soft);font-size:13px;padding:8px 4px;text-decoration:underline}
 .sheet.tall{max-height:94%}
+.sheet.full{height:100%;max-height:100%;border-radius:0;background:#fff;padding-top:18px}
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .cal-head strong{font-size:18px}
 .cal-nav{width:40px;height:40px;border-radius:50%;background:#fff;font-size:18px;color:var(--ink);box-shadow:0 2px 8px rgba(80,60,40,.12)}
@@ -563,7 +564,8 @@ function renderSerial(){
   $('serial-clear').onclick=()=>{if(!serialRows.length)return;serialUndo=JSON.stringify(serialRows);serialRows=[];saveSerial();renderSerial()};
 }
 function open(k){
-  sheet.classList.toggle('tall',k==='cal'||k==='apps'||k==='news'||k==='note'||k==='idea'||k==='serial');
+  sheet.classList.toggle('tall',k==='cal'||k==='apps'||k==='news'||k==='note'||k==='idea');
+  sheet.classList.toggle('full',k==='serial');
   if(k==='task'){
     $('sh-t').textContent='今日のタスク';$('sh-l').innerHTML='';renderTasks();
   }else if(k==='apps'){
