@@ -240,12 +240,12 @@ login:['ログイン',[['アカウント未接続','ここにログイン画面�
 set:['設定',[['立ち絵','アカリ（正本）'],['ひとことの頻度','30秒ごと'],['キャラ','アカリ（静かに見守る、クールでやさしい子）'],['テーマ','星空']]],
 };
 const L=[['cal','cal','カレンダー'],['news','news','ニュース']];
-const R=[['set','gear','設定'],['req','send','新規依頼']];
+const R=[['set','gear','設定'],['req','send','新規依頼'],['serial','note','連番メモ']];
 const T=[['chat','chat','チャット'],['idea','idea','アイデア'],['task','task','タスク'],['apps','apps','アプリ']];
 const btn=([id,ic,t,b])=>`<button class="btn" data-k="${id}"><span class="ic glass">${svg(ic)}${b?`<span class="badge">${b}</span>`:''}</span>${t}</button>`;
 const $=s=>document.getElementById(s);
 $('left').innerHTML=L.map(btn).join('');
-$('right').innerHTML=R.map(btn).join('')+`<a class="btn" id="memo-shortcut" href="${localStorage.getItem('lumi-memo-url-v1')||'https://muse.ai/'}" style="text-decoration:none;color:inherit"><span class="ic glass">${svg('note')}</span>連番メモ</a>`;
+$('right').innerHTML=R.map(btn).join('')
 $('tabs').innerHTML=T.map(([id,ic,t],i)=>`<button class="tab" role="tab" data-k="${id}" aria-label="${t}" aria-selected="false">${svg(ic)}</button>`).join('');
 
 const sheet=$('sheet');
@@ -357,7 +357,7 @@ function renderCal(){
   }
   $('bk-save').onclick=()=>{
     let chatUrl='';try{chatUrl=localStorage.getItem('lumi-chat-url-v1')||''}catch(e){}
-    const data={app:'lumi-home',version:3,exportedAt:new Date().toISOString(),tasks,ledger,apps,notes:memos.note,ideas:memos.idea,requests:reqHist(),chatUrl};
+    const data={app:'lumi-home',version:3,exportedAt:new Date().toISOString(),tasks,ledger,apps,notes:memos.note,ideas:memos.idea,requests:reqHist(),chatUrl,serial:serialRows};
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
     a.download='lumi-backup-'+dstr(new Date())+'.json';a.click();
@@ -383,6 +383,7 @@ function renderCal(){
       if(Array.isArray(data.requests)&&data.requests.length){const cur=reqHist(),seen=new Set(cur.map(r=>r.at+'|'+r.t));saveReqHist(cur.concat(data.requests.filter(r=>r&&r.t&&!seen.has(r.at+'|'+r.t))).sort((a,b)=>b.at-a.at))}
       if(Array.isArray(data.apps)&&data.apps.length){apps=data.apps.filter(a=>a&&a.name&&a.url);saveApps()}
       if(inChatUrl){try{localStorage.setItem('lumi-chat-url-v1',inChatUrl)}catch(e){}syncChatTab()}
+      if(Array.isArray(data.serial)&&data.serial.length&&!serialRows.length){serialRows=data.serial.filter(r=>r&&typeof r.time==='string'&&Array.isArray(r.marks));saveSerial()}
       mergeNotes();saveLedger();saveTasks();taskBadge();renderCal();
       alert('読み込めたよ。ちゃんと残しておくね。');
     }catch(e){alert('そのファイルは読み込めなかったよ。')}
@@ -525,8 +526,46 @@ function renderReq(edit){
   $('req-change').onclick=()=>renderReq(true);
 }
 function renderReqHistOnly(){const d=$('req-done').textContent,v=$('req-in').value;renderReq();$('req-done').textContent=d;$('req-in').value=v}
+// 連番メモ: ホーム画面内で完結。記録は端末内（lumi-serial-memo-v1）。
+let serialRows=[],serialUndo=null,serialLockUntil=0,serialOpenTable=-1;
+try{serialRows=JSON.parse(localStorage.getItem('lumi-serial-memo-v1'))||[]}catch(e){serialRows=[]}
+const saveSerial=()=>{try{localStorage.setItem('lumi-serial-memo-v1',JSON.stringify(serialRows))}catch(e){}};
+function renderSerial(){
+  const marks=['#fff','#d33','#1a9e4b'];
+  const rowHTML=(r,i)=>`<div style="display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #d7e6f0">
+    <button data-serial-del="${i}" style="flex:0 0 52px;height:40px;border:1px solid #2376B9;border-radius:8px;background:#fff;color:#103961;font-weight:700;font-size:15px">${esc(r.time)}</button>
+    <span style="position:relative;flex:0 0 56px"><button data-serial-table="${i}" style="width:100%;height:40px;border:1px solid #9db8cc;border-radius:8px;background:#fff;color:#103961;font-weight:700;font-size:15px">${esc(r.table||'')}</button>${serialOpenTable===i?`<span style="position:absolute;left:0;top:44px;z-index:5;width:90px;max-height:216px;overflow:auto;background:#E9F4FA;border:1px solid #2376B9;border-radius:8px;display:block">${[''].concat(Array.from({length:20},(_,n)=>String(n+1))).map(v=>`<button data-serial-table-val="${i}|${v}" style="display:block;width:100%;height:36px;border:0;background:${v===r.table?'#2376B9':'transparent'};color:${v===r.table?'#fff':'#103961'};font-weight:700">${v}</button>`).join('')}</span>`:''}</span>
+    <input data-serial-num="${i}" inputmode="numeric" maxlength="3" value="${esc(r.num||'')}" style="flex:0 0 64px;height:40px;border:1px solid #9db8cc;border-radius:8px;background:#fff;color:#103961;font-weight:700;font-size:15px;text-align:center;box-sizing:border-box">
+    <span style="flex:1;display:flex;gap:6px;justify-content:flex-end">${r.marks.map((m,j)=>`<button data-serial-mark="${i}|${j}" aria-label="備考${j+1}" style="width:34px;height:34px;border:2px solid #103961;border-radius:6px;background:${marks[m]}"></button>`).join('')}</span>
+  </div>`;
+  $('sh-x').innerHTML=`<div style="background:#fff;color:#103961;border-radius:12px;padding:10px;font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Noto Sans JP',sans-serif;font-weight:600">
+    <div style="background:#103961;color:#fff;border-radius:8px;padding:8px 10px;display:flex;gap:6px;font-size:13px"><span style="flex:0 0 52px">終了</span><span style="flex:0 0 56px">卓番号</span><span style="flex:0 0 64px;text-align:center">連番</span><span style="flex:1;text-align:right">備考</span></div>
+    ${serialRows.map(rowHTML).join('')}
+    <div style="display:flex;align-items:center;gap:6px;padding:6px 0">
+      <button id="serial-finish" style="flex:0 0 52px;height:40px;border:0;border-radius:8px;background:#2376B9;color:#fff;font-weight:700;font-size:15px">終</button>
+      <span style="flex:0 0 56px;height:40px;border-radius:8px;background:#E9F4FA;opacity:.6"></span>
+      <span style="flex:0 0 64px;height:40px;border-radius:8px;background:#E9F4FA;opacity:.6"></span>
+      <span style="flex:1;display:flex;gap:6px;justify-content:flex-end;opacity:.6">${[0,1,2,3].map(()=>'<span style="width:34px;height:34px;border:2px solid #103961;border-radius:6px;background:#fff;box-sizing:border-box"></span>').join('')}</span>
+    </div>
+    ${serialUndo?'<button id="serial-undo" style="width:100%;height:40px;margin-top:8px;border:1px solid #2376B9;border-radius:8px;background:#E9F4FA;color:#103961;font-weight:700">元に戻す</button>':''}
+    <button id="serial-clear" style="width:100%;height:40px;margin-top:8px;border:1px solid #9db8cc;border-radius:8px;background:#fff;color:#103961;font-weight:700">すべて消す</button>
+  </div>`;
+  $('serial-finish').onclick=()=>{
+    const now=Date.now();if(now<serialLockUntil)return;serialLockUntil=now+600;
+    const d=new Date();serialRows.push({time:d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),table:'',num:'',marks:[0,0,0,0]});
+    serialUndo=null;saveSerial();renderSerial();
+    const f=$('serial-finish');if(f)f.scrollIntoView({block:'center',behavior:'smooth'});
+  };
+  $('sh-x').querySelectorAll('[data-serial-del]').forEach(b=>b.onclick=()=>{serialUndo=JSON.stringify(serialRows);serialRows.splice(+b.dataset.serialDel,1);saveSerial();renderSerial()});
+  $('sh-x').querySelectorAll('[data-serial-table]').forEach(b=>b.onclick=e=>{e.stopPropagation();const i=+b.dataset.serialTable;serialOpenTable=serialOpenTable===i?-1:i;renderSerial()});
+  $('sh-x').querySelectorAll('[data-serial-table-val]').forEach(b=>b.onclick=()=>{const[i,v]=b.dataset.serialTableVal.split('|');serialRows[+i].table=v;serialOpenTable=-1;saveSerial();renderSerial()});
+  $('sh-x').querySelectorAll('[data-serial-num]').forEach(inp=>inp.oninput=()=>{inp.value=inp.value.replace(/[^0-9]/g,'').slice(0,3);serialRows[+inp.dataset.serialNum].num=inp.value;saveSerial()});
+  $('sh-x').querySelectorAll('[data-serial-mark]').forEach(b=>b.onclick=()=>{const[i,j]=b.dataset.serialMark.split('|');serialRows[+i].marks[+j]=(serialRows[+i].marks[+j]+1)%3;saveSerial();renderSerial()});
+  const u=$('serial-undo');if(u)u.onclick=()=>{serialRows=JSON.parse(serialUndo);serialUndo=null;saveSerial();renderSerial()};
+  $('serial-clear').onclick=()=>{if(!serialRows.length)return;serialUndo=JSON.stringify(serialRows);serialRows=[];saveSerial();renderSerial()};
+}
 function open(k){
-  sheet.classList.toggle('tall',k==='cal'||k==='apps'||k==='news'||k==='note'||k==='idea');
+  sheet.classList.toggle('tall',k==='cal'||k==='apps'||k==='news'||k==='note'||k==='idea'||k==='serial');
   if(k==='task'){
     $('sh-t').textContent='今日のタスク';$('sh-l').innerHTML='';renderTasks();
   }else if(k==='apps'){
@@ -537,6 +576,8 @@ function open(k){
     $('sh-t').textContent='収支カレンダー';$('sh-l').innerHTML='';renderCal();
   }else if(k==='news'){
     $('sh-t').textContent='ニュース';$('sh-l').innerHTML='';renderNews();
+  }else if(k==='serial'){
+    $('sh-t').textContent='連番メモ';$('sh-l').innerHTML='';renderSerial();
   }else if(k==='req'){
     $('sh-t').textContent='新規依頼';$('sh-l').innerHTML='';renderReq();
   }else if(k==='chat'){
