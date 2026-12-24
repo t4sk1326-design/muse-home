@@ -245,7 +245,7 @@ const T=[['chat','chat','チャット'],['idea','idea','アイデア'],['task','
 const btn=([id,ic,t,b])=>`<button class="btn" data-k="${id}"><span class="ic glass">${svg(ic)}${b?`<span class="badge">${b}</span>`:''}</span>${t}</button>`;
 const $=s=>document.getElementById(s);
 $('left').innerHTML=L.map(btn).join('');
-$('right').innerHTML=R.map(btn).join('');
+$('right').innerHTML=R.map(btn).join('')+`<a class="btn" id="memo-shortcut" href="${localStorage.getItem('lumi-memo-url-v1')||'https://muse.ai/'}" style="text-decoration:none;color:inherit"><span class="ic glass">${svg('note')}</span>連番メモ</a>`;
 $('tabs').innerHTML=T.map(([id,ic,t],i)=>`<button class="tab" role="tab" data-k="${id}" aria-label="${t}" aria-selected="false">${svg(ic)}</button>`).join('');
 
 const sheet=$('sheet');
