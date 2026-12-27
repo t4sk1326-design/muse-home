@@ -58,6 +58,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .motion-list button small{display:block;color:var(--soft);font-size:12px;font-weight:400;margin-top:2px}
 .motion-list button b.on{color:#fff;background:var(--mint);border-radius:10px;padding:3px 9px;font-size:12px}
 .motion-list button b.off{color:var(--soft);background:rgba(0,0,0,.05);border-radius:10px;padding:3px 9px;font-size:12px}
+/* frame motion v66 */
+.chara{left:0;bottom:0;transform:none;width:100%;height:100%;z-index:0}
+.chara canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.chara .static-fallback{position:absolute;left:50%;bottom:-6%;transform:translateX(-50%);width:109%}
+.chara.ready .static-fallback{display:none}
+.clock,.bubble,.side{z-index:4}
+.motion-loading{position:absolute;left:4%;bottom:14.5%;z-index:6;padding:6px 10px;border-radius:999px;background:rgba(20,28,44,.55);color:#fff;font-size:12px;font-weight:700;backdrop-filter:blur(8px)}
+.motion-loading.done{display:none}
 /* widgets */
 .glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--line);box-shadow:0 8px 24px rgba(120,90,50,.16)}
 .clock{position:absolute;right:4%;text-align:right;top:calc(3.5% + env(safe-area-inset-top,0px));width:max-content;min-width:47%;padding:2.8cqh 5.5cqw 2.4cqh;border-radius:26px}
@@ -195,8 +203,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   </div>
 
   <button class="chara" id="chara" aria-label="アカリに話しかける">
-    <span class="mv-f"><span class="mv-b"><img src="lumi.webp" alt="アカリ"><img class="blink" id="blink" src="lumi-blink.webp" alt=""></span></span>
+    <canvas id="motion-canvas" aria-hidden="true"></canvas>
+    <span class="mv-f static-fallback"><span class="mv-b"><img src="lumi.webp" alt="アカリ"><img class="blink" id="blink" src="lumi-blink.webp" alt=""></span></span>
   </button>
+  <div class="motion-loading" id="motion-loading">動きを読み込み中 0/312</div>
 
   <section class="clock glass" aria-label="時計">
     <div class="time"><span id="hm">--:--</span><small id="sec">--</small></div>
@@ -593,7 +603,7 @@ document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>open(b.dataset.k));
 // チャットタブ: 雑談URLが登録済みなら、普通のリンクとして雑談を開く（JSを介さないので確実に開く）。
 // PWAの外のURLなので、Androidではブラウザのタブが上に重なって開き、閉じるとホームに戻る。
 // 開く先の変更は 設定 から。
-const APP_VER='v55';
+const APP_VER='v66';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   const old=document.querySelector('.tab[data-k="chat"]');if(!old)return;
@@ -629,7 +639,7 @@ function say(){
 $('bubble').onclick=say;setInterval(say,30000);
 
 const ch=$('chara');
-ch.onclick=()=>{say();if(motion.includes('tap')){ch.classList.remove('tap');void ch.offsetWidth;ch.classList.add('tap')}};
+ch.onclick=()=>{say();playTapReaction()};
 ch.addEventListener('animationend',()=>ch.classList.remove('tap'));
 
 // アカリの動き（おためし）。設定シートで1つずつオン/オフ。保存キー: lumi-motion-v1（配列）
@@ -655,6 +665,77 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)tilt0=null
 function blinkOnce(){const e=$('blink');e.classList.add('on');setTimeout(()=>e.classList.remove('on'),120)}
 (function blinkLoop(){setTimeout(()=>{if(motion.includes('blink')&&!document.hidden){blinkOnce();if(Math.random()<.2)setTimeout(blinkOnce,260)}blinkLoop()},2800+Math.random()*3500)})();
 applyMotion();
+
+// フレームモーション v66: WebPコマをcanvasで24fps実時間再生
+const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5}};
+const motionFrames={idle:[],tapa:[],tapb:[]};
+let motionLoaded=0,motionMode='idle',motionStart=performance.now(),nextTap='tapa',motionPlaying=false;
+const motionCanvas=$('motion-canvas'),motionCtx=motionCanvas.getContext('2d');
+const bitmapCache=new Map();
+function motionResize(){const r=$('phone').getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);motionCanvas.width=Math.round(r.width*d);motionCanvas.height=Math.round(r.height*d)}
+addEventListener('resize',motionResize);motionResize();
+async function frameBitmap(clip,i){
+  const key=clip+':'+i;
+  if(bitmapCache.has(key))return bitmapCache.get(key);
+  const blob=motionFrames[clip][i];if(!blob)return null;
+  const bmp=await createImageBitmap(blob);
+  bitmapCache.set(key,bmp);
+  if(bitmapCache.size>36){const k=bitmapCache.keys().next().value;bitmapCache.get(k).close&&bitmapCache.get(k).close();bitmapCache.delete(k)}
+  return bmp;
+}
+function drawMotion(bmp){
+  if(!bmp)return;
+  const cw=motionCanvas.width,chh=motionCanvas.height,scale=Math.max(cw/bmp.width,chh/bmp.height);
+  const w=bmp.width*scale,h=bmp.height*scale;
+  motionCtx.clearRect(0,0,cw,chh);motionCtx.imageSmoothingEnabled=true;motionCtx.imageSmoothingQuality='high';
+  motionCtx.drawImage(bmp,(cw-w)/2,(chh-h)/2,w,h);
+  ch.classList.add('ready');
+}
+async function motionLoop(now){
+  requestAnimationFrame(motionLoop);
+  if(document.hidden)return;
+  const clip=motionMode,total=MOTION_CLIPS[clip].n;
+  let idx=Math.floor((now-motionStart)/1000*24);
+  if(clip==='idle'){idx=((idx%total)+total)%total}
+  else if(idx>=total){motionMode='idle';motionPlaying=false;motionStart=now;idx=0}
+  // 読み込み済み範囲内で最も近いコマを表示
+  let use=Math.min(idx,motionFrames[clip].length-1);
+  if(use<0)return;
+  const bmp=await frameBitmap(clip,use);drawMotion(bmp);
+  // 次コマを先読み
+  const nxt=clip==='idle'?(use+1)%total:use+1;
+  if(nxt<motionFrames[clip].length)frameBitmap(clip,nxt).catch(()=>{});
+}
+requestAnimationFrame(motionLoop);
+function playTapReaction(){
+  if(motionPlaying||motionFrames[nextTap].length<12)return;
+  motionMode=nextTap;motionPlaying=true;motionStart=performance.now();
+  nextTap=nextTap==='tapa'?'tapb':'tapa';
+}
+async function loadMotionBundle(clip,b){
+  const res=await fetch(`motion/${clip}-${b}.txt?v=66`);
+  if(!res.ok)throw new Error(clip+b);
+  const text=await res.text();
+  for(const line of text.split('\n')){
+    if(!line)continue;
+    const bin=atob(line),bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    motionFrames[clip].push(new Blob([bytes],{type:'image/webp'}));
+    motionLoaded++;
+  }
+  const el=$('motion-loading');
+  el.textContent=`動きを読み込み中 ${motionLoaded}/312`;
+  if(motionLoaded>=312)el.classList.add('done');
+}
+(async()=>{
+  try{
+    // 待機を先に、反応は後から順に読み込む
+    for(const clip of ['idle','tapa','tapb'])
+      for(let b=1;b<=MOTION_CLIPS[clip].bundles;b++)await loadMotionBundle(clip,b);
+  }catch(e){
+    const el=$('motion-loading');el.textContent='動きの読み込みに失敗しました';
+  }
+})();
 try{
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   let reloaded=false;
