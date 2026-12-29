@@ -268,6 +268,7 @@ login:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"
 gear:'<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
 chat:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/>',
 note:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M8 9h2M8 13h8M8 17h8"/>',
+search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
 idea:'<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/>',
 task:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m9 12 2 2 4-4"/>',
 apps:'<rect x="3" y="14" width="7" height="7" rx="1.5"/><circle cx="17.5" cy="17.5" r="3.5"/><path d="M6.5 3 10 9H3z"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>'
@@ -280,7 +281,7 @@ req:['新規依頼',[['何をお願いしますか？','ここから依頼を作
 login:['ログイン',[['アカウント未接続','ここにログイン画面が入ります']]],
 };
 // 枠に置くボタン [id, 絵, 名前, 最初の枠]。増やすときはここに足すだけでよい（保存済みの配置では、最初の枠か空いている枠に自動で出る）
-const BTN=[['chat','chat','チャット','d0'],['idea','idea','アイデア','d1'],['task','task','タスク','d2'],['apps','apps','アプリ','d3'],
+const BTN=[['chat','chat','チャット','d0'],['idea','idea','アイデア','d1'],['task','task','タスク','d2'],['apps','apps','アプリ','d3'],['research','search','リサーチ','d4'],
 ['cal','cal','カレンダー','b0'],['news','news','ニュース','b1'],['req','send','新規依頼','b2'],['serial','note','連番メモ','b3'],['set','gear','設定','b4']];
 const $=s=>document.getElementById(s);
 
@@ -486,6 +487,24 @@ function renderChat(edit){
     };
   }
 }
+// Claudeリサーチ: 本人だけが開ける画面なので、URLは公開コードに書かず端末に登録する（lumi-claude-research-url-v1）
+const RESEARCH_KEY='lumi-claude-research-url-v1';
+const okResearch=u=>typeof u==='string'&&/^https:\/\/claude\.ai\/\S+$/.test(u);
+const researchUrl=()=>{try{return localStorage.getItem(RESEARCH_KEY)||''}catch(e){return ''}};
+function renderResearch(edit){
+  const u=researchUrl();
+  if(u&&!edit){
+    $('sh-x').innerHTML=`<a class="chat-open" href="${esc(u)}">Claudeリサーチを開く</a><div class="chat-note">次からは「リサーチ」のボタンを押すと、直接開くよ。開く先は 設定 から変えられる。</div>`;
+    return;
+  }
+  $('sh-x').innerHTML=`<div class="chat-note">Claudeリサーチの画面のURLを、一度だけ登録してね。claude.ai で始まるURLを貼るだけ。URLはこの端末の中だけに保存される。</div><div class="chat-form"><input id="rs-url" placeholder="https://claude.ai/…" aria-label="ClaudeリサーチのURL" autocomplete="off" value="${esc(u)}"><button id="rs-save">ここを開く先にする</button></div><div class="bk-msg" id="rs-msg" role="status" style="margin-top:10px"></div>`;
+  $('rs-save').onclick=()=>{
+    const v=$('rs-url').value.trim();
+    if(!okResearch(v)){$('rs-msg').textContent='https://claude.ai/ で始まるURLを貼ってね。';$('rs-url').focus();return}
+    try{localStorage.setItem(RESEARCH_KEY,v)}catch(e){$('rs-msg').textContent='登録できなかった。もう一度ためしてみて。';return}
+    syncChatTab();renderResearch();
+  };
+}
 // 新規依頼: 書いた依頼をコピーして、登録した「ホーム画面開発」スレッドを開く。貼り付けて送るのは手動。
 // 依頼先URL: lumi-req-url-v1 / 履歴: lumi-req-history-v1（[{t,at}]、新しい順、最大30件）
 function reqHist(){try{const h=JSON.parse(localStorage.getItem('lumi-req-history-v1'));return Array.isArray(h)?h:[]}catch(e){return []}}
@@ -602,12 +621,12 @@ function renderSet(){
    `<p>記録はこのスマホの中だけにあるよ。${BACKUP_DAYS}日以上保存していないと、わたしが声をかけるね。</p>`+
    `<div class="bk-msg" id="bk-msg" role="status"></div>`+
    `<div class="bk-btns" id="bk-btns"><button class="main" id="bk-save">保存する</button><button id="bk-load">読み込む</button></div>`+
-   `<p>保存するもの: タスク、収支、アイデア、連番メモ、依頼の履歴、アプリの並び、雑談の開く先、ひとことの設定、ボタンの配置</p>`+
+   `<p>保存するもの: タスク、収支、アイデア、連番メモ、依頼の履歴、アプリの並び、雑談とClaudeリサーチの開く先、ひとことの設定、ボタンの配置</p>`+
    `<input type="file" id="bk-file" accept=".json,application/json" hidden></div>`+
    `<h3 class="set-h">ボタンの配置</h3><div class="set-card"><p>ホーム画面のボタンを長押ししても、変えられるよ。</p><div class="bk-btns" style="margin:0;grid-template-columns:1fr"><button id="set-layout">配置を変える</button></div></div>`+
    `<h3 class="set-h">見た目</h3><ul><li><strong>立ち絵</strong><span>アカリ（正本）</span></li><li><strong>キャラ</strong><span>アカリ（静かに見守る、クールでやさしい子）</span></li><li><strong>テーマ</strong><span>星空</span></li></ul>`+
    `<div class="chat-note" style="margin:8px 0 10px">見た目の切り替えは準備中だよ。</div>`+
-   `<button class="chat-change" id="set-chat">雑談の開く先を変える</button><div class="chat-note">画面の版: ${APP_VER}</div>`;
+   `<button class="chat-change" id="set-chat">雑談の開く先を変える</button> <button class="chat-change" id="set-rs">Claudeリサーチの開く先を変える</button><div class="chat-note">画面の版: ${APP_VER}</div>`;
   $('sh-x').querySelectorAll('[data-freq]').forEach(b=>b.onclick=()=>{
     sayConf.freq=b.dataset.freq;saveSay();armSay();
     $('sh-x').querySelectorAll('[data-freq]').forEach(x=>x.setAttribute('aria-pressed',x===b));
@@ -625,6 +644,7 @@ function renderSet(){
   $('bk-load').onclick=()=>$('bk-file').click();
   $('bk-file').onchange=async()=>{const f=$('bk-file').files[0];$('bk-file').value='';if(f)previewBackup(f)};
   $('set-layout').onclick=startEdit;
+  $('set-rs').onclick=()=>{$('sh-t').textContent='Claudeリサーチ';$('sh-l').innerHTML='';renderResearch(true);sheet.scrollTop=0};
   $('set-chat').onclick=()=>{$('sh-t').textContent='チャット';renderChat(true)};
 }
 function bkMsg(t){const m=$('bk-msg');if(m){m.textContent=t;m.scrollIntoView({block:'center'})}}
@@ -635,7 +655,7 @@ function downloadFile(name,text){
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 async function exportBackup(){
-  const data={app:'lumi-home',version:4,exportedAt:new Date().toISOString(),tasks,ledger,apps,notes:memos.note,ideas:memos.idea,requests:reqHist(),chatUrl:chatUrl(),serial:serialRows,say:sayConf,layout:packLayout()};
+  const data={app:'lumi-home',version:4,exportedAt:new Date().toISOString(),tasks,ledger,apps,notes:memos.note,ideas:memos.idea,requests:reqHist(),chatUrl:chatUrl(),researchUrl:researchUrl(),serial:serialRows,say:sayConf,layout:packLayout()};
   try{await downloadFile('lumi-backup-'+dstr(new Date())+'.json',JSON.stringify(data,null,2))}
   catch(e){bkMsg('保存できなかった。もう一度ためしてみて。');return}
   backup.savedAt=nowD().getTime();saveBackup();
@@ -654,12 +674,13 @@ async function previewBackup(file){
     apps:Array.isArray(data.apps)?data.apps.filter(a=>a&&typeof a.name==='string'&&a.name&&typeof a.url==='string'&&a.url):[],
     serial:Array.isArray(data.serial)?data.serial.filter(r=>r&&typeof r.time==='string'&&Array.isArray(r.marks)):[],
     chatUrl:(typeof data.chatUrl==='string'&&/^https:\/\/muse\.ai\/thread\//.test(data.chatUrl))?data.chatUrl:'',
+    researchUrl:okResearch(data.researchUrl)?data.researchUrl:'',
     say:data.say&&typeof data.say==='object'?{freq:okFreq(data.say.freq)?data.say.freq:'',own:cleanOwn(data.say.own)}:null,
     layout:data.layout&&Array.isArray(data.layout.pages)?cleanLayout(data.layout):null
   };
   const useSerial=inc.serial.length&&!serialRows.length;
   const parts=[['収支',inc.ledger.length],['タスク',inc.tasks.length],['アイデア',inc.ideas.length+inc.notes.length],['依頼の履歴',inc.requests.length],['連番メモ',useSerial?inc.serial.length:0]].filter(x=>x[1]).map(x=>`${x[0]} ${x[1]}件`);
-  const swaps=[inc.apps.length&&'アプリの並び',inc.chatUrl&&'雑談の開く先',inc.say&&inc.say.freq&&'ひとことの頻度',inc.layout&&'ボタンの配置'].filter(Boolean);
+  const swaps=[inc.apps.length&&'アプリの並び',inc.chatUrl&&'雑談の開く先',inc.researchUrl&&'Claudeリサーチの開く先',inc.say&&inc.say.freq&&'ひとことの頻度',inc.layout&&'ボタンの配置'].filter(Boolean);
   if(inc.say&&inc.say.own.length)parts.push(`足した言葉 ${inc.say.own.length}個`);
   if(!parts.length&&!swaps.length){bkMsg(inc.serial.length?'連番メモに今の記録があるから、読み込まずにおいたよ。':'読み込める記録がなかったよ。');return}
   bkMsg((parts.length?parts.join('、')+'を読み込むね。今ある記録は消さずに足すよ。':'')+(swaps.length?`\n${swaps.join('と')}は、ファイルのものに置き換わるよ。`:'')+(inc.serial.length&&!useSerial?'\n連番メモは今の記録があるから、そのままにするね。':''));
@@ -679,6 +700,7 @@ function applyBackup(inc,useSerial){
   if(inc.requests.length){const cur=reqHist(),seen=new Set(cur.map(r=>r.at+'|'+r.t));saveReqHist(cur.concat(inc.requests.filter(r=>!seen.has(r.at+'|'+r.t))).sort((a,b)=>b.at-a.at))}
   if(inc.apps.length){apps=inc.apps;saveApps()}
   if(inc.chatUrl){try{localStorage.setItem('lumi-chat-url-v1',inc.chatUrl)}catch(e){}syncChatTab()}
+  if(inc.researchUrl){try{localStorage.setItem(RESEARCH_KEY,inc.researchUrl)}catch(e){}syncChatTab()}
   if(useSerial){serialRows=inc.serial;saveSerial()}
   if(inc.say){sayConf={freq:inc.say.freq||sayConf.freq,own:cleanOwn(sayConf.own.concat(inc.say.own))};saveSay();armSay()}
   if(inc.layout){layout=inc.layout;saveLayout();placeButtons()}
@@ -703,6 +725,8 @@ function open(k){
     $('sh-t').textContent='新規依頼';$('sh-l').innerHTML='';renderReq();
   }else if(k==='set'){
     $('sh-t').textContent='設定';$('sh-l').innerHTML='';renderSet();
+  }else if(k==='research'){
+    $('sh-t').textContent='Claudeリサーチ';$('sh-l').innerHTML='';renderResearch();
   }else if(k==='chat'){
     $('sh-t').textContent='チャット';$('sh-l').innerHTML='';renderChat();
   }else{
@@ -721,6 +745,8 @@ for(let i=0;i<4;i++){SLOTS['l'+i]=['2cqw',`${34+10.4*i}cqh`];SLOTS['r'+i]=['79.2
 const DOCK_Y='calc(97.4cqh - var(--dock))',dockX=(i,n)=>`${6.5+87/n*(i+.5)-8.7}cqw`,isDock=s=>s[0]==='d';
 for(let i=0;i<5;i++)SLOTS['d'+i]=[dockX(i,5),DOCK_Y];
 const ALWAYS='set'; // 消せないボタン
+// 開く先を登録すると、普通のリンクになるボタン
+const LINKS={chat:'lumi-chat-url-v1',research:RESEARCH_KEY};
 const btnName=id=>BTN.find(b=>b[0]===id)[2];
 const slotOf=id=>Object.keys(SLOTS).find(s=>layout.slots[s]===id);
 // 最初の枠が空いていればそこ、なければ空いている枠
@@ -740,7 +766,7 @@ let layout=cleanLayout(readObj('lumi-layout-v1')),editing=false,layoutBefore='';
 const packLayout=()=>{const page={},dock={};for(const s in layout.slots)(isDock(s)?dock:page)[s]=layout.slots[s];return {pages:[page],dock,off:layout.off}};
 const saveLayout=()=>{try{localStorage.setItem('lumi-layout-v1',JSON.stringify(packLayout()));return true}catch(e){return false}};
 $('slots').innerHTML=Object.entries(SLOTS).map(([k,[x,y]])=>`<div class="slot${isDock(k)?' dock':''}" data-slot="${k}" style="left:${x};top:${y}"></div>`).join('')+
-  BTN.map(([id,ic,t])=>`<div class="item" data-id="${id}"><${id==='chat'?'a role="button" draggable="false"':'button'} class="btn" data-k="${id}"><span class="ic glass">${svg(ic)}</span>${t}</${id==='chat'?'a':'button'}>${id===ALWAYS?'':`<button class="rm" data-rm="${id}" aria-label="${t}を画面から消す"></button>`}</div>`).join('');
+  BTN.map(([id,ic,t])=>`<div class="item" data-id="${id}"><${LINKS[id]?'a role="button" draggable="false"':'button'} class="btn" data-k="${id}"><span class="ic glass">${svg(ic)}</span>${t}</${LINKS[id]?'a':'button'}>${id===ALWAYS?'':`<button class="rm" data-rm="${id}" aria-label="${t}を画面から消す"></button>`}</div>`).join('');
 function placeButtons(){
   const dock=Object.keys(layout.slots).filter(isDock).sort();
   $('tabs').classList.toggle('empty',!dock.length);
@@ -810,16 +836,18 @@ $('slots').querySelectorAll('.btn').forEach(b=>{
   };
   item.onpointerup=e=>{if(press&&press.id===e.pointerId)endPress(true)};
   item.onpointercancel=item.onlostpointercapture=e=>{if(press&&press.id===e.pointerId)endPress(false)};
-  // 雑談のURLが登録済みなら、チャットは普通のリンクとして開く（JSを介さないので確実に開く）
+  // 開く先が登録済みなら、チャットとリサーチは普通のリンクとして開く（JSを介さないので確実に開く）
   b.onclick=e=>{if(editing)e.preventDefault();else if(!b.getAttribute('href'))open(b.dataset.k)};
 });
 placeButtons();taskBadge();
-// チャット: 雑談URLが登録済みなら href を付けて、普通のリンクとして雑談を開く。開く先の変更は 設定 から。
+// チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
 const APP_VER='v69';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
-  const a=document.querySelector('.btn[data-k="chat"]'),u=chatUrl();
-  if(u)a.href=u;else a.removeAttribute('href');
+  for(const id in LINKS){
+    const a=document.querySelector(`.btn[data-k="${id}"]`);let u='';try{u=localStorage.getItem(LINKS[id])||''}catch(e){}
+    if(u)a.href=u;else a.removeAttribute('href');
+  }
 }
 syncChatTab();
 $('close').onclick=()=>sheet.classList.remove('open');
