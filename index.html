@@ -939,15 +939,15 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 const ch=$('chara');
-ch.onclick=()=>{say();playTapReaction()};
+ch.onclick=()=>{if(shyTurn())startShy();else{say();playTapReaction()}};
 
 // まばたき: 目を閉じた差分（lumi-blink.webp、目の部分だけ）を一瞬重ねる
 function blinkOnce(){const e=$('blink');e.classList.add('on');setTimeout(()=>e.classList.remove('on'),120)}
 (function blinkLoop(){setTimeout(()=>{if(!document.hidden){blinkOnce();if(Math.random()<.2)setTimeout(blinkOnce,260)}blinkLoop()},2800+Math.random()*3500)})();
 
 // フレームモーション v66: WebPコマをcanvasで24fps実時間再生
-const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:96,bundles:5}};
-const motionFrames={idle:[],tapa:[],tapb:[],sleepy:[]};
+const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:96,bundles:5},shy:{n:96,bundles:5}};
+const motionFrames={idle:[],tapa:[],tapb:[],sleepy:[],shy:[]};
 let motionLoaded=0,motionMode='idle',motionStart=performance.now(),nextTap='tapa',motionPlaying=false;
 const motionCanvas=$('motion-canvas'),motionCtx=motionCanvas.getContext('2d');
 const bitmapCache=new Map();
@@ -995,6 +995,16 @@ function playTapReaction(){
   if(motionPlaying||motionFrames[nextTap].length<12)return;
   motionMode=nextTap;motionPlaying=true;motionStart=performance.now();
   nextTap=nextTap==='tapa'?'tapb':'tapa';
+  shyLeft--;
+}
+// 照れ: タップの反応5回に1回くらい（4〜6回目）、ウィンクの代わりに再生する。コマはウィンクの後から読み込む
+const SHY_LINE='……そんなに見ないで';
+const shyGap=()=>3+Math.floor(Math.random()*3);
+let shyLeft=shyGap();
+const shyTurn=()=>!motionPlaying&&shyLeft<=0&&motionFrames.shy.length>=MOTION_CLIPS.shy.n;
+function startShy(){
+  motionMode='shy';motionPlaying=true;motionStart=performance.now();shyLeft=shyGap();
+  setTimeout(()=>showLine(SHY_LINE),300);
 }
 // 眠い: 23時〜5時に開いたとき、ひと晩に1回だけ。コマは必要になったときに、待機の後から読み込む
 // キー: lumi-sleepy-v1（最後に再生した夜の日付）
@@ -1023,6 +1033,7 @@ function maybeSleepy(){
   if(!isSleepyTime(d)||last===nightKey(d))return Promise.resolve();
   sleepyWanted=true;return loadSleepy().catch(()=>{});
 }
+async function loadShy(){for(let b=1;b<=MOTION_CLIPS.shy.bundles;b++)await loadMotionBundle('shy',b)}
 async function loadMotionBundle(clip,b){
   const res=await fetch(`motion/${clip}-${b}.txt?v=66`);
   if(!res.ok)throw new Error(clip+b);
@@ -1032,7 +1043,7 @@ async function loadMotionBundle(clip,b){
     const bin=atob(line),bytes=new Uint8Array(bin.length);
     for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
     motionFrames[clip].push(new Blob([bytes],{type:'image/webp'}));
-    if(clip!=='sleepy')motionLoaded++;
+    if(clip!=='sleepy'&&clip!=='shy')motionLoaded++;
   }
   const el=$('motion-loading');
   el.textContent=`動きを読み込み中 ${motionLoaded}/312`;
@@ -1046,6 +1057,8 @@ async function loadMotionBundle(clip,b){
       if(clip==='idle')await maybeSleepy();
     }
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)maybeSleepy()});
+    // 照れが読み込めなくても、待機とウィンクはそのまま動く
+    loadShy().catch(()=>{});
   }catch(e){
     const el=$('motion-loading');el.textContent='動きの読み込みに失敗しました';
   }
