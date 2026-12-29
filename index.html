@@ -105,8 +105,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .tray i{position:relative;display:grid;place-items:center;width:32px;height:28px}
 .tray svg{width:24px;height:24px}
 .tray i::after{content:"+";position:absolute;right:-6px;top:-4px;width:18px;height:18px;border-radius:50%;background:#1f7f94;color:#fff;font:800 15px/17px system-ui;text-align:center}
-.editing .edit-bar{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;align-items:center;position:absolute;z-index:6;left:4%;right:4%;bottom:2.6%;height:min(10.5cqh,84px)}
-.edit-bar button{height:48px;border-radius:24px;background:rgba(255,250,243,.92);font-size:13px;font-weight:700}
+.editing .edit-bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;position:absolute;z-index:6;left:4%;right:4%;bottom:2.6%;height:min(10.5cqh,84px)}
+.edit-bar button{height:48px;border-radius:24px;background:rgba(255,250,243,.92);font-size:15px;font-weight:700}
 .edit-bar .main{background:#1f7f94;color:#fff;font-size:15px}
 .badge{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--accent);border:2px solid #fff;font-size:10px;color:#fff;text-shadow:none;display:grid;place-items:center;padding:0 4px}
 .tabs{z-index:5;position:absolute;left:5%;right:5%;bottom:2.6%;height:10.5cqh;max-height:84px;border-radius:44px;display:flex;align-items:center;justify-content:space-around;padding:0 2%;background:rgba(255,248,238,.38)}
@@ -238,7 +238,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
   <nav class="slots" id="slots" aria-label="ボタン"></nav>
   <section class="edit-top" id="edit-top"><strong>ボタンの配置</strong><p id="edit-msg" role="status"></p><div class="tray" id="tray"></div></section>
-  <div class="edit-bar"><button id="edit-reset">最初の配置に戻す</button><button id="edit-cancel">やめる</button><button class="main" id="edit-done">完了</button></div>
+  <div class="edit-bar"><button id="edit-cancel">やめる</button><button class="main" id="edit-done">完了</button></div>
 
   <nav class="tabs glass" id="tabs" role="tablist"></nav>
 
@@ -754,7 +754,6 @@ function moveTo(id,to){
 }
 $('edit-done').onclick=()=>{const ok=saveLayout();endEdit();showLine(ok?'この並びで覚えたよ':'並びを保存できなかった。もう一度ためしてみて')};
 $('edit-cancel').onclick=()=>{layout=cleanLayout(JSON.parse(layoutBefore));endEdit()};
-$('edit-reset').onclick=()=>{layout=cleanLayout({});placeButtons()};
 $('slots').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const id=b.dataset.rm,s=slotOf(id);if(!editing||!s)return;delete layout.slots[s];layout.off.push(id);placeButtons()});
 $('slots').oncontextmenu=e=>e.preventDefault();
 let press=null; // 押している指（1本だけ追う）
