@@ -19,7 +19,9 @@ body{margin:0;background:#151b24;font-family:"M PLUS Rounded 1c",system-ui,sans-
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .phone{position:relative;width:min(100vw,calc(100vh*0.46));height:min(100vh,calc(100vw/0.46));max-width:430px;max-height:935px;overflow:hidden;background:#1d2430;container-type:size}
-@media(max-width:499px){.phone{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none}}
+/* スマホでは画面いっぱいに固定する。vh / dvh は使わない: AndroidのPWAで、更新の直後などに
+   ステータスバーと操作バーの分まで含んだ高さになり、下の欄が切れる（v70） */
+@media(max-width:499px){.phone{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none}}
 @media(min-width:500px){.phone{border-radius:44px;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 10px #111}}
 /* room */
 .room{position:absolute;inset:0;overflow:hidden;background:#1d2430}
@@ -58,7 +60,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .bk-msg:empty{display:none}
 /* frame motion v66 */
 .chara{left:0;bottom:0;transform:none;width:100%;height:100%;z-index:0}
-.chara canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* 横揺れ（±5px）で端に後ろの背景が見えないよう、ひと回り大きく描く */
+.chara canvas{position:absolute;left:-8px;top:-2px;width:calc(100% + 16px);height:calc(100% + 4px);display:block}
 .chara .static-fallback{position:absolute;left:50%;bottom:-6%;transform:translateX(-50%);width:109%}
 .chara.ready .static-fallback{display:none}
 .clock,.bubble{z-index:4}
@@ -841,7 +844,7 @@ $('slots').querySelectorAll('.btn').forEach(b=>{
 });
 placeButtons();taskBadge();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v69';
+const APP_VER='v70';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
@@ -938,8 +941,8 @@ const motionFrames={idle:[],tapa:[],tapb:[]};
 let motionLoaded=0,motionMode='idle',motionStart=performance.now(),nextTap='tapa',motionPlaying=false;
 const motionCanvas=$('motion-canvas'),motionCtx=motionCanvas.getContext('2d');
 const bitmapCache=new Map();
-function motionResize(){const r=$('phone').getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);motionCanvas.width=Math.round(r.width*d);motionCanvas.height=Math.round(r.height*d)}
-addEventListener('resize',motionResize);motionResize();
+function motionResize(){const d=Math.min(devicePixelRatio||1,2),w=Math.round(motionCanvas.clientWidth*d),h=Math.round(motionCanvas.clientHeight*d);if(motionCanvas.width!==w||motionCanvas.height!==h){motionCanvas.width=w;motionCanvas.height=h}}
+new ResizeObserver(motionResize).observe($('phone'));motionResize();
 async function frameBitmap(clip,i){
   const key=clip+':'+i;
   if(bitmapCache.has(key))return bitmapCache.get(key);
@@ -1004,11 +1007,8 @@ async function loadMotionBundle(clip,b){
 })();
 try{
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
-  let reloaded=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(reloaded||sessionStorage.getItem('lumi-sw-reloaded'))return;
-    reloaded=true;sessionStorage.setItem('lumi-sw-reloaded','1');location.reload();
-  });
+  // 更新時に自動で読み込み直さない（v70）。index.html は開くたびに最新を取りに行くので不要で、
+  // 起動直後の読み込み直しは画面の高さがずれるきっかけになっていた
   navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 }
 }catch(e){}
