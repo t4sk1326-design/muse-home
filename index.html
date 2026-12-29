@@ -854,7 +854,7 @@ $('slots').querySelectorAll('.btn').forEach(b=>{
 });
 placeButtons();taskBadge();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v72';
+const APP_VER='v73';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
@@ -1006,32 +1006,39 @@ function startShy(){
   motionMode='shy';motionPlaying=true;motionStart=performance.now();shyLeft=shyGap();
   setTimeout(()=>showLine(SHY_LINE),300);
 }
-// 眠い: 23時〜5時に開いたとき、ひと晩に1回だけ。コマは必要になったときに、待機の後から読み込む
-// キー: lumi-sleepy-v1（最後に再生した夜の日付）
-const SLEEPY_LINE='……ふぁ。まだ起きてるの？';
-let sleepyWanted=false,sleepyLoad=null,idleLast=0;
-const nightKey=d=>dstr(new Date(d.getTime()-5*36e5));
-const isSleepyTime=d=>d.getHours()>=23||d.getHours()<5;
-const sleepyReady=()=>sleepyWanted&&!motionPlaying&&motionFrames.sleepy.length>=MOTION_CLIPS.sleepy.n;
+// 眠い: 22時〜4時の間、1時間に1回（22時台〜3時台のそれぞれ1回）。開いたときと、開いたまま次の時間になったときに出す。
+// シートの操作中・配置の編集中・他の動きの間は、終わるまで待つ。コマは必要になったときに、待機の後から読み込む
+// キー: lumi-sleepy-v1（最後に再生した日付と時間帯）
+const sleepyLine=h=>h>=22?'……ふぁ。ちょっと眠くなってきた':'……ふぁ。まだ起きてるの？';
+const sleepySlot=d=>{const h=d.getHours();return h>=22||h<4?dstr(d)+' '+h:''};
+let sleepyWanted='',sleepyLoad=null,sleepyFailed='',idleLast=0;
+const sleepyBusy=()=>motionPlaying||editing||sheet.classList.contains('open');
+// 待っている間に時間帯が変わったら出さない（次の確認で、その時間帯の分をあらためて待つ）
+const sleepyReady=()=>sleepyWanted&&sleepyWanted===sleepySlot(nowD())&&!sleepyBusy()&&motionFrames.sleepy.length>=MOTION_CLIPS.sleepy.n;
 function loadSleepy(){
   if(!sleepyLoad)sleepyLoad=(async()=>{
     motionFrames.sleepy.length=0;
     for(let b=1;b<=MOTION_CLIPS.sleepy.bundles;b++)await loadMotionBundle('sleepy',b);
-  })().catch(e=>{sleepyLoad=null;sleepyWanted=false;throw e});
+  })().catch(e=>{sleepyLoad=null;throw e});
   return sleepyLoad;
 }
 function startSleepy(now){
-  sleepyWanted=false;motionMode='sleepy';motionPlaying=true;motionStart=now;
-  try{localStorage.setItem('lumi-sleepy-v1',nightKey(nowD()))}catch(e){}
+  const line=sleepyLine(nowD().getHours()),slot=sleepyWanted;
+  sleepyWanted='';motionMode='sleepy';motionPlaying=true;motionStart=now;
+  sleepyDone=slot;
+  try{localStorage.setItem('lumi-sleepy-v1',slot)}catch(e){}
   // 口が開くころに言葉が出るようにする（吹き出しの切り替えに0.3秒）
-  setTimeout(()=>showLine(SLEEPY_LINE),1300);
+  setTimeout(()=>showLine(line),1300);
 }
-// 読み込みに失敗しても、待機とウィンクはそのまま動く
+// 読み込みに失敗しても、待機とウィンクはそのまま動く。同じ時間帯には読み込み直さない
+let sleepyDone='';
 function maybeSleepy(){
-  const d=nowD();let last='';
-  try{last=localStorage.getItem('lumi-sleepy-v1')||''}catch(e){}
-  if(!isSleepyTime(d)||last===nightKey(d))return Promise.resolve();
-  sleepyWanted=true;return loadSleepy().catch(()=>{});
+  const slot=sleepySlot(nowD());
+  if(document.hidden||!slot||slot===sleepyWanted||slot===sleepyFailed||slot===sleepyDone)return Promise.resolve();
+  let last='';try{last=localStorage.getItem('lumi-sleepy-v1')||''}catch(e){}
+  if(last===slot)return Promise.resolve();
+  sleepyWanted=slot;
+  return loadSleepy().catch(()=>{sleepyFailed=slot;if(sleepyWanted===slot)sleepyWanted=''});
 }
 async function loadShy(){for(let b=1;b<=MOTION_CLIPS.shy.bundles;b++)await loadMotionBundle('shy',b)}
 async function loadMotionBundle(clip,b){
@@ -1056,7 +1063,8 @@ async function loadMotionBundle(clip,b){
       for(let b=1;b<=MOTION_CLIPS[clip].bundles;b++)await loadMotionBundle(clip,b);
       if(clip==='idle')await maybeSleepy();
     }
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)maybeSleepy()});
+    document.addEventListener('visibilitychange',maybeSleepy);
+    setInterval(maybeSleepy,15000);
     // 照れが読み込めなくても、待機とウィンクはそのまま動く
     loadShy().catch(()=>{});
   }catch(e){
