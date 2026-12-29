@@ -29,35 +29,33 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .chara{position:absolute;left:50%;bottom:-6%;transform:translateX(-50%);width:109%;display:block}
 .chara img{-webkit-mask-image:linear-gradient(#000 92%,transparent);mask-image:linear-gradient(#000 92%,transparent)}
 .chara img{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35)) drop-shadow(0 0 9px rgba(120,200,255,.4))}
-/* アカリの動き（おためし, v52）: #phone に m-breath / m-float / m-tap / m-glow / m-tilt を付けると有効 */
+/* アカリの動き: ゆっくり横揺れ（m-sway）とまばたきに固定（v67） */
 .mv-f,.mv-b{display:block}
 .mv-b{transform-origin:50% 100%;position:relative}
 .chara img.blink{position:absolute;left:0;top:0;width:100%;height:auto;filter:none!important;animation:none!important;opacity:0;pointer-events:none}
 .chara img.blink.on{opacity:1}
-.m-breath .mv-b{animation:breath 4.2s ease-in-out infinite}
-@keyframes breath{0%,100%{scale:1 1}50%{scale:1.004 1.012}}
-.m-float .mv-f{animation:float 6s ease-in-out infinite}
-@keyframes float{0%,100%{translate:0 0}50%{translate:0 -1.6cqh}}
-.chara.tap{animation:tap .55s ease-out}
-@keyframes tap{0%{scale:1;rotate:0deg}30%{scale:1.025;rotate:-1.6deg}60%{scale:.995;rotate:1deg}100%{scale:1;rotate:0deg}}
-.m-glow .chara img:not(.blink){animation:glow 3.6s ease-in-out infinite}
-@keyframes glow{0%,100%{filter:drop-shadow(0 6px 18px rgba(0,0,0,.35)) drop-shadow(0 0 9px rgba(120,200,255,.4))}50%{filter:drop-shadow(0 6px 18px rgba(0,0,0,.35)) drop-shadow(0 0 22px rgba(140,225,255,.85))}}
-.spark{position:absolute;width:6px;height:6px;border-radius:50%;background:#dff6ff;box-shadow:0 0 8px 2px rgba(150,225,255,.9);opacity:0;pointer-events:none;display:none}
-.m-glow .spark{display:block;animation:spark 5s ease-in-out infinite}
-@keyframes spark{0%,100%{opacity:0;translate:0 0;scale:.4}40%{opacity:1;scale:1}80%{opacity:0;translate:0 -6cqh;scale:.6}}
-.chara,.room::before{transition:translate .25s ease-out}
-.m-tilt .chara{translate:var(--tx,0) var(--ty,0)}
-.m-tilt .room::before{translate:calc(var(--tx,0px)*-.5) calc(var(--ty,0px)*-.5)}
 .m-sway .chara{animation:swayC 9s ease-in-out infinite alternate}
 .m-sway .room::before{animation:swayB 9s ease-in-out infinite alternate}
 @keyframes swayC{0%{translate:-5px 1px}50%{translate:0 -.5px}100%{translate:5px 1px}}
 @keyframes swayB{0%{translate:2.5px -.5px}50%{translate:0 .25px}100%{translate:-2.5px -.5px}}
-.m-sway .chara.tap{animation:swayC 9s ease-in-out infinite alternate,tap .55s ease-out}
-.motion-list{display:grid;gap:8px;margin:4px 0 14px}
-.motion-list button{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:14px;background:#fff;font-size:15px;text-align:left}
-.motion-list button small{display:block;color:var(--soft);font-size:12px;font-weight:400;margin-top:2px}
-.motion-list button b.on{color:#fff;background:var(--mint);border-radius:10px;padding:3px 9px;font-size:12px}
-.motion-list button b.off{color:var(--soft);background:rgba(0,0,0,.05);border-radius:10px;padding:3px 9px;font-size:12px}
+.set-h{margin:18px 0 8px;font-size:15px;font-weight:800}
+.set-h:first-child{margin-top:0}
+.set-card{background:#fff;border-radius:16px;padding:14px;font-size:15px}
+.set-card p{margin:0 0 10px;font-size:13px;line-height:1.6;color:var(--soft)}
+.set-card p:last-child{margin-bottom:0}
+.seg{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:4px;padding:4px;border-radius:14px;background:rgba(31,58,58,.07);margin-bottom:10px}
+.seg button{min-height:44px;padding:4px;border-radius:11px;font-size:13px;font-weight:700;color:var(--soft)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 5px rgba(31,58,58,.2)}
+.own-row{display:flex;align-items:center;gap:8px;border-top:1px solid #eee3d2;padding:4px 0 4px 2px;font-size:15px}
+.own-row span{flex:1;word-break:break-word}
+.own-row .tdel{width:44px;height:44px}
+.own-row:last-of-type{margin-bottom:6px}
+.bk-date{display:block;font-size:17px;font-weight:800;margin:0 0 6px}
+.bk-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.bk-btns button{min-height:46px;padding:8px;border-radius:12px;font-weight:700;font-size:14px;background:rgba(31,58,58,.07)}
+.bk-btns button.main{background:var(--mint);color:#fff}
+.bk-msg{font-size:14px;line-height:1.6;font-weight:700;margin-bottom:10px;white-space:pre-line}
+.bk-msg:empty{display:none}
 /* frame motion v66 */
 .chara{left:0;bottom:0;transform:none;width:100%;height:100%;z-index:0}
 .chara canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -74,6 +72,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .date{margin-top:1.4cqh;font-size:3.6cqw;font-weight:700;color:#3b4a47;white-space:nowrap}
 .bubble{position:absolute;left:4%;top:23.5%;max-width:62%;padding:2cqh 5cqw;border-radius:30px;background:rgba(255,255,255,.88);font-size:3.9cqw;font-weight:700;box-shadow:0 8px 20px rgba(120,90,50,.15);transition:opacity .3s}
 .bubble::after{content:"";position:absolute;right:20%;bottom:-8px;width:16px;height:16px;background:inherit;transform:rotate(45deg);border-radius:3px}
+.bubble{word-break:auto-phrase;text-wrap:balance}
 .bubble.fade{opacity:0}
 .side{position:absolute;display:flex;flex-direction:column;gap:2.2cqh;top:43%}
 .side.l{left:3%}.side.r{right:3%;top:45.5%}
@@ -167,9 +166,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .memo-meta{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--soft);font-size:12px}
 .memo-meta .grow{flex:1}
 .memo-act{color:var(--soft);font-size:12px;text-decoration:underline;padding:4px}
-.backup{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.backup button{padding:11px 8px;border-radius:12px;background:rgba(255,255,255,.75);font-weight:700;font-size:13px;color:var(--ink)}
-.backup-note{grid-column:1/-1;font-size:11px;color:var(--soft);text-align:center}
 .news-meta{color:var(--soft);font-size:13px;margin:-4px 0 12px}
 .chat-open{display:block;text-align:center;padding:16px;border-radius:16px;background:var(--mint);color:#fff;font-weight:800;font-size:17px;text-decoration:none;margin-bottom:12px}
 .chat-note{color:var(--soft);font-size:13px;line-height:1.7;margin-bottom:12px}
@@ -193,13 +189,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style>
 </head>
 <body>
-<main class="phone" id="phone">
+<main class="phone m-sway" id="phone">
   <div class="room" aria-hidden="true">
-    <span class="spark" style="left:22%;top:52%;animation-delay:0s"></span>
-    <span class="spark" style="left:74%;top:48%;animation-delay:1.3s"></span>
-    <span class="spark" style="left:35%;top:40%;animation-delay:2.6s"></span>
-    <span class="spark" style="left:66%;top:62%;animation-delay:3.4s"></span>
-    <span class="spark" style="left:15%;top:68%;animation-delay:4.1s"></span>
   </div>
 
   <button class="chara" id="chara" aria-label="アカリに話しかける">
@@ -213,7 +204,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <div class="date" id="date"></div>
   </section>
 
-  <button class="bubble" id="bubble">おかえり。今日もちゃんと進んでたね</button>
+  <button class="bubble" id="bubble">おかえり</button>
 
   <nav class="side l" id="left"></nav>
   <nav class="side r" id="right"></nav>
@@ -248,7 +239,6 @@ const D={
 job:['ジョブ進捗',[['ホーム画面のプロトタイプ','進行中',72],['データ整理','完了',100],['週次レポート','待機中',10]]],
 req:['新規依頼',[['何をお願いしますか？','ここから依頼を作成できます']]],
 login:['ログイン',[['アカウント未接続','ここにログイン画面が入ります']]],
-set:['設定',[['立ち絵','アカリ（正本）'],['ひとことの頻度','30秒ごと'],['キャラ','アカリ（静かに見守る、クールでやさしい子）'],['テーマ','星空']]],
 };
 const L=[['cal','cal','カレンダー'],['news','news','ニュース']];
 const R=[['set','gear','設定'],['req','send','新規依頼'],['serial','note','連番メモ']];
@@ -278,7 +268,7 @@ function renderTasks(){
       :'<div class="tempty">今日の分は終わり。ちゃんと進んでたね。</div>')+
     `<div class="tadd"><input id="t-in" placeholder="新しいタスクを入力" autocomplete="off"><button id="t-add">追加</button></div>`+
     (tasks.some(t=>t.done)?'<button class="tclear" id="t-clear">完了したものを消す</button>':'');
-  $('sh-x').querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{tasks[+b.dataset.toggle].done=!tasks[+b.dataset.toggle].done;saveTasks();renderTasks();taskBadge()});
+  $('sh-x').querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{const t=tasks[+b.dataset.toggle];t.done=!t.done;saveTasks();renderTasks();taskBadge();if(t.done)sayTaskDone()});
   $('sh-x').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{tasks.splice(+b.dataset.del,1);saveTasks();renderTasks();taskBadge()});
   const add=()=>{const v=$('t-in').value.trim();if(!v)return;tasks.push({t:v,done:false});saveTasks();renderTasks();taskBadge();$('t-in').focus()};
   $('t-add').onclick=add;
@@ -347,9 +337,8 @@ function renderCal(){
   $('sh-x').innerHTML=
    `<div class="cal-head"><button class="cal-nav" id="cal-prev" aria-label="前の月">‹</button><strong>${y}年${m+1}月</strong><button class="cal-nav" id="cal-next" aria-label="次の月">›</button></div>`+
    `<div class="cal-grid">${'日月火水木金土'.split('').map((w,i)=>`<div class="cal-dow${i===0?' sun':i===6?' sat':''}">${w}</div>`).join('')}${cells}</div>`+
-   `<div class="cal-hint">日付をタップすると、その日の収支を記録できるよ</div>`+
+   `<div class="cal-hint">日付をタップすると、その日の収支を記録できるよ。バックアップは「設定」に移したよ</div>`+
    `<div class="cal-totals">${tot('月間',monthList)}${tot('年間',yearList)}${tot('累計',ledger)}</div>`+
-   `<div class="backup"><button id="bk-save">バックアップを保存</button><button id="bk-load">バックアップを読み込む</button><span class="backup-note">タスク・収支・アイデア・雑談の開く先をファイルに保存するよ。記録は外に出ない。</span><input type="file" id="bk-file" accept=".json,application/json" hidden></div>`+
    modal;
   $('cal-prev').onclick=()=>{calCursor.setMonth(calCursor.getMonth()-1);renderCal()};
   $('cal-next').onclick=()=>{calCursor.setMonth(calCursor.getMonth()+1);renderCal()};
@@ -366,39 +355,6 @@ function renderCal(){
       saveLedger();renderCal();
     };
   }
-  $('bk-save').onclick=()=>{
-    let chatUrl='';try{chatUrl=localStorage.getItem('lumi-chat-url-v1')||''}catch(e){}
-    const data={app:'lumi-home',version:3,exportedAt:new Date().toISOString(),tasks,ledger,apps,notes:memos.note,ideas:memos.idea,requests:reqHist(),chatUrl,serial:serialRows};
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
-    a.download='lumi-backup-'+dstr(new Date())+'.json';a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-  };
-  $('bk-load').onclick=()=>$('bk-file').click();
-  $('bk-file').onchange=async()=>{
-    const f=$('bk-file').files[0];if(!f)return;
-    try{
-      const data=JSON.parse(await f.text());
-      const inLedger=Array.isArray(data.ledger)?data.ledger.filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.date)&&((+e.inv||0)>0||(+e.rec||0)>0)):[];
-      const inTasks=Array.isArray(data.tasks)?data.tasks.filter(t=>typeof t.t==='string'&&t.t.trim()):[];
-      const inNotes=Array.isArray(data.notes)?data.notes.filter(m=>typeof m.t==='string'&&m.t.trim()):[];
-      const inIdeas=Array.isArray(data.ideas)?data.ideas.filter(m=>typeof m.t==='string'&&m.t.trim()):[];
-      const inChatUrl=(typeof data.chatUrl==='string'&&/^https:\/\/muse\.ai\/thread\//.test(data.chatUrl))?data.chatUrl:'';
-      if(!inLedger.length&&!inTasks.length&&!inNotes.length&&!inIdeas.length&&!inChatUrl){alert('読み込める記録がなかったよ。');return}
-      if(!confirm(`収支 ${inLedger.length} 件、タスク ${inTasks.length} 件、ノート ${inNotes.length} 件、アイデア ${inIdeas.length} 件${inChatUrl?'、雑談の開く先':''}を読み込むね。今ある記録は消さずに追加するよ。`))return;
-      const ids=new Set(ledger.map(e=>String(e.id)));
-      inLedger.forEach(e=>{if(!ids.has(String(e.id)))ledger.push({id:e.id??Date.now()+Math.random(),date:e.date,item:String(e.item||''),inv:+e.inv||0,rec:+e.rec||0,memo:String(e.memo||'')})});
-      const texts=new Set(tasks.map(t=>t.t));
-      inTasks.forEach(t=>{if(!texts.has(t.t))tasks.push({t:t.t,done:!!t.done})});
-      [['note',inNotes],['idea',inIdeas]].forEach(([k,arr])=>{const seen=new Set(memos[k].map(m=>String(m.id)));arr.forEach(m=>{if(!seen.has(String(m.id)))memos[k].push({id:m.id??Date.now()+Math.random(),t:m.t,at:+m.at||Date.now()})});memos[k].sort((a,b)=>b.at-a.at);saveMemo(k)});
-      if(Array.isArray(data.requests)&&data.requests.length){const cur=reqHist(),seen=new Set(cur.map(r=>r.at+'|'+r.t));saveReqHist(cur.concat(data.requests.filter(r=>r&&r.t&&!seen.has(r.at+'|'+r.t))).sort((a,b)=>b.at-a.at))}
-      if(Array.isArray(data.apps)&&data.apps.length){apps=data.apps.filter(a=>a&&a.name&&a.url);saveApps()}
-      if(inChatUrl){try{localStorage.setItem('lumi-chat-url-v1',inChatUrl)}catch(e){}syncChatTab()}
-      if(Array.isArray(data.serial)&&data.serial.length&&!serialRows.length){serialRows=data.serial.filter(r=>r&&typeof r.time==='string'&&Array.isArray(r.marks));saveSerial()}
-      mergeNotes();saveLedger();saveTasks();taskBadge();renderCal();
-      alert('読み込めたよ。ちゃんと残しておくね。');
-    }catch(e){alert('そのファイルは読み込めなかったよ。')}
-  };
 }
 
 const APP_PRESETS=[
@@ -573,6 +529,122 @@ function renderSerial(){
   const u=$('serial-undo');if(u)u.onclick=()=>{serialRows=JSON.parse(serialUndo);serialUndo=null;saveSerial();renderSerial()};
   $('serial-clear').onclick=()=>{if(!serialRows.length)return;serialUndo=JSON.stringify(serialRows);serialRows=[];saveSerial();renderSerial()};
 }
+// 設定シート（v67）: ひとこと / データの保管 / 立ち絵・キャラ・テーマ（表示のみ）
+// ひとことの設定: lumi-say-v1（{freq:'30'|'300'|'tap', own:[文字列]}）
+// 保存の記録: lumi-backup-v1（{savedAt:最後に保存した時刻, nudged:最後に声をかけた日}）
+const SAY_FREQ=[['30','30秒'],['300','5分'],['tap','タップした時だけ']];
+const OWN_MAX=30;
+const BACKUP_DAYS=14;
+const nowD=()=>new Date();
+const readObj=k=>{try{const o=JSON.parse(localStorage.getItem(k));return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return {}}};
+const cleanOwn=a=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string').map(x=>x.trim().slice(0,40)).filter(Boolean))].slice(0,OWN_MAX):[];
+const okFreq=f=>SAY_FREQ.some(([k])=>k===f);
+let sayConf=readObj('lumi-say-v1');
+sayConf={freq:okFreq(sayConf.freq)?sayConf.freq:'30',own:cleanOwn(sayConf.own)};
+const saveSay=()=>{try{localStorage.setItem('lumi-say-v1',JSON.stringify(sayConf))}catch(e){}};
+let backup=readObj('lumi-backup-v1');
+const saveBackup=()=>{try{localStorage.setItem('lumi-backup-v1',JSON.stringify(backup))}catch(e){}};
+const dayNo=d=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
+// 最後に保存してからの日数。保存の記録がなければ null
+const backupAge=()=>+backup.savedAt?Math.max(0,dayNo(nowD())-dayNo(new Date(+backup.savedAt))):null;
+const hasRecords=()=>!!(tasks.length||ledger.length||memos.idea.length||serialRows.length);
+const backupDue=()=>{const a=backupAge();return hasRecords()&&(a===null||a>=BACKUP_DAYS)};
+function backupLabel(){
+  const a=backupAge();if(a===null)return 'まだ保存した記録がないよ';
+  const d=new Date(+backup.savedAt);
+  return `最後の保存: ${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${a===0?'今日':a===1?'昨日':a+'日前'}）`;
+}
+function renderSet(){
+  $('sh-x').innerHTML=
+   `<h3 class="set-h">ひとこと</h3><div class="set-card">`+
+   `<div class="seg" role="group" aria-label="ひとことの頻度">${SAY_FREQ.map(([k,t])=>`<button data-freq="${k}" aria-pressed="${sayConf.freq===k}">${t}</button>`).join('')}</div>`+
+   `<p>ふだんの言葉に、時間帯やタスクに合わせた言葉と、きみが足した言葉が混ざるよ。</p>`+
+   sayConf.own.map((t,i)=>`<div class="own-row"><span>${esc(t)}</span><button class="tdel" data-own-del="${i}" aria-label="この言葉を削除">×</button></div>`).join('')+
+   (sayConf.own.length<OWN_MAX?`<div class="tadd"><input id="own-in" maxlength="40" placeholder="言ってほしい言葉" aria-label="言ってほしい言葉" autocomplete="off"><button id="own-add">足す</button></div>`:`<p>言葉は${OWN_MAX}個まで。入れ替えるときは、どれか消してね。</p>`)+
+   `</div>`+
+   `<h3 class="set-h">データの保管</h3><div class="set-card">`+
+   `<strong class="bk-date" id="bk-date">${backupLabel()}</strong>`+
+   `<p>記録はこのスマホの中だけにあるよ。${BACKUP_DAYS}日以上保存していないと、わたしが声をかけるね。</p>`+
+   `<div class="bk-msg" id="bk-msg" role="status"></div>`+
+   `<div class="bk-btns" id="bk-btns"><button class="main" id="bk-save">保存する</button><button id="bk-load">読み込む</button></div>`+
+   `<p>保存するもの: タスク、収支、アイデア、連番メモ、依頼の履歴、アプリの並び、雑談の開く先、ひとことの設定</p>`+
+   `<input type="file" id="bk-file" accept=".json,application/json" hidden></div>`+
+   `<h3 class="set-h">見た目</h3><ul><li><strong>立ち絵</strong><span>アカリ（正本）</span></li><li><strong>キャラ</strong><span>アカリ（静かに見守る、クールでやさしい子）</span></li><li><strong>テーマ</strong><span>星空</span></li></ul>`+
+   `<div class="chat-note" style="margin:8px 0 10px">見た目の切り替えは準備中だよ。</div>`+
+   `<button class="chat-change" id="set-chat">雑談の開く先を変える</button><div class="chat-note">画面の版: ${APP_VER}</div>`;
+  $('sh-x').querySelectorAll('[data-freq]').forEach(b=>b.onclick=()=>{
+    sayConf.freq=b.dataset.freq;saveSay();armSay();
+    $('sh-x').querySelectorAll('[data-freq]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  });
+  $('sh-x').querySelectorAll('[data-own-del]').forEach(b=>b.onclick=()=>{sayConf.own.splice(+b.dataset.ownDel,1);saveSay();renderSet()});
+  const inp=$('own-in');
+  if(inp){
+    const add=()=>{const v=inp.value.trim();if(!v){inp.focus();return}
+      if(!sayConf.own.includes(v)){sayConf.own=cleanOwn(sayConf.own.concat(v));saveSay()}
+      showLine(v);renderSet();const n=$('own-in');if(n)n.focus()};
+    $('own-add').onclick=add;
+    inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)add()};
+  }
+  $('bk-save').onclick=exportBackup;
+  $('bk-load').onclick=()=>$('bk-file').click();
+  $('bk-file').onchange=async()=>{const f=$('bk-file').files[0];$('bk-file').value='';if(f)previewBackup(f)};
+  $('set-chat').onclick=()=>{$('sh-t').textContent='チャット';renderChat(true)};
+}
+function bkMsg(t){const m=$('bk-msg');if(m){m.textContent=t;m.scrollIntoView({block:'center'})}}
+function downloadFile(name,text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+  a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+async function exportBackup(){
+  const data={app:'lumi-home',version:4,exportedAt:new Date().toISOString(),tasks,ledger,apps,notes:memos.note,ideas:memos.idea,requests:reqHist(),chatUrl:chatUrl(),serial:serialRows,say:sayConf};
+  try{await downloadFile('lumi-backup-'+dstr(new Date())+'.json',JSON.stringify(data,null,2))}
+  catch(e){bkMsg('保存できなかった。もう一度ためしてみて。');return}
+  backup.savedAt=nowD().getTime();saveBackup();
+  const d=$('bk-date');if(d)d.textContent=backupLabel();
+  bkMsg('ファイルに保存したよ。ダウンロードの中に入ってる。');
+}
+// 読み込みは、中身を見せて確認してから追加する
+async function previewBackup(file){
+  let data;
+  try{data=JSON.parse(await file.text())}catch(e){data=null}
+  if(!data||typeof data!=='object'){bkMsg('そのファイルは読み込めなかったよ。');return}
+  const texts=a=>Array.isArray(a)?a.filter(m=>m&&typeof m.t==='string'&&m.t.trim()):[];
+  const inc={
+    ledger:Array.isArray(data.ledger)?data.ledger.filter(e=>e&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)&&((+e.inv||0)>0||(+e.rec||0)>0)):[],
+    tasks:texts(data.tasks),notes:texts(data.notes),ideas:texts(data.ideas),requests:texts(data.requests),
+    apps:Array.isArray(data.apps)?data.apps.filter(a=>a&&typeof a.name==='string'&&a.name&&typeof a.url==='string'&&a.url):[],
+    serial:Array.isArray(data.serial)?data.serial.filter(r=>r&&typeof r.time==='string'&&Array.isArray(r.marks)):[],
+    chatUrl:(typeof data.chatUrl==='string'&&/^https:\/\/muse\.ai\/thread\//.test(data.chatUrl))?data.chatUrl:'',
+    say:data.say&&typeof data.say==='object'?{freq:okFreq(data.say.freq)?data.say.freq:'',own:cleanOwn(data.say.own)}:null
+  };
+  const useSerial=inc.serial.length&&!serialRows.length;
+  const parts=[['収支',inc.ledger.length],['タスク',inc.tasks.length],['アイデア',inc.ideas.length+inc.notes.length],['依頼の履歴',inc.requests.length],['連番メモ',useSerial?inc.serial.length:0]].filter(x=>x[1]).map(x=>`${x[0]} ${x[1]}件`);
+  const swaps=[inc.apps.length&&'アプリの並び',inc.chatUrl&&'雑談の開く先',inc.say&&inc.say.freq&&'ひとことの頻度'].filter(Boolean);
+  if(inc.say&&inc.say.own.length)parts.push(`足した言葉 ${inc.say.own.length}個`);
+  if(!parts.length&&!swaps.length){bkMsg(inc.serial.length?'連番メモに今の記録があるから、読み込まずにおいたよ。':'読み込める記録がなかったよ。');return}
+  bkMsg((parts.length?parts.join('、')+'を読み込むね。今ある記録は消さずに足すよ。':'')+(swaps.length?`\n${swaps.join('と')}は、ファイルのものに置き換わるよ。`:'')+(inc.serial.length&&!useSerial?'\n連番メモは今の記録があるから、そのままにするね。':''));
+  $('bk-btns').innerHTML='<button class="main" id="bk-ok">読み込む</button><button id="bk-no">やめる</button>';
+  $('bk-no').onclick=()=>renderSet();
+  $('bk-ok').onclick=()=>{
+    try{applyBackup(inc,useSerial);renderSet();bkMsg('読み込めたよ。ちゃんと残しておくね。')}
+    catch(e){renderSet();bkMsg('途中で読み込めなくなった。今ある記録は消えてないよ。')}
+  };
+}
+function applyBackup(inc,useSerial){
+  const ids=new Set(ledger.map(e=>String(e.id)));
+  inc.ledger.forEach(e=>{if(!ids.has(String(e.id)))ledger.push({id:e.id??Date.now()+Math.random(),date:e.date,item:String(e.item||''),inv:+e.inv||0,rec:+e.rec||0,memo:String(e.memo||'')})});
+  const have=new Set(tasks.map(t=>t.t));
+  inc.tasks.forEach(t=>{if(!have.has(t.t))tasks.push({t:t.t,done:!!t.done})});
+  [['note',inc.notes],['idea',inc.ideas]].forEach(([k,arr])=>{const seen=new Set(memos[k].map(m=>String(m.id)));arr.forEach(m=>{if(!seen.has(String(m.id)))memos[k].push({id:m.id??Date.now()+Math.random(),t:m.t,at:+m.at||Date.now()})});memos[k].sort((a,b)=>b.at-a.at);saveMemo(k)});
+  if(inc.requests.length){const cur=reqHist(),seen=new Set(cur.map(r=>r.at+'|'+r.t));saveReqHist(cur.concat(inc.requests.filter(r=>!seen.has(r.at+'|'+r.t))).sort((a,b)=>b.at-a.at))}
+  if(inc.apps.length){apps=inc.apps;saveApps()}
+  if(inc.chatUrl){try{localStorage.setItem('lumi-chat-url-v1',inc.chatUrl)}catch(e){}syncChatTab()}
+  if(useSerial){serialRows=inc.serial;saveSerial()}
+  if(inc.say){sayConf={freq:inc.say.freq||sayConf.freq,own:cleanOwn(sayConf.own.concat(inc.say.own))};saveSay();armSay()}
+  mergeNotes();saveLedger();saveTasks();taskBadge();
+}
 function open(k){
   sheet.classList.toggle('tall',k==='cal'||k==='apps'||k==='news'||k==='note'||k==='idea');
   sheet.classList.toggle('full',k==='serial');
@@ -590,12 +662,13 @@ function open(k){
     $('sh-t').textContent='連番メモ';$('sh-l').innerHTML='';renderSerial();
   }else if(k==='req'){
     $('sh-t').textContent='新規依頼';$('sh-l').innerHTML='';renderReq();
+  }else if(k==='set'){
+    $('sh-t').textContent='設定';$('sh-l').innerHTML='';renderSet();
   }else if(k==='chat'){
     $('sh-t').textContent='チャット';$('sh-l').innerHTML='';renderChat();
   }else{
     const [t,items]=D[k];$('sh-t').textContent=t;$('sh-x').innerHTML='';
     $('sh-l').innerHTML=items.map(([a,b,p])=>`<li><strong>${a}</strong><span>${b}</span>${p!=null?`<div class="bar"><b style="width:${p}%"></b></div>`:''}</li>`).join('');
-    if(k==='set'){$('sh-x').innerHTML=motionHTML()+'<button class="chat-change" id="set-chat">雑談の開く先を変える</button><div class="chat-note">画面の版: '+APP_VER+'</div>';$('set-chat').onclick=()=>{$('sh-t').textContent='チャット';$('sh-l').innerHTML='';renderChat(true)};bindMotion()}
   }
   sheet.classList.add('open');
 }
@@ -603,7 +676,7 @@ document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>open(b.dataset.k));
 // チャットタブ: 雑談URLが登録済みなら、普通のリンクとして雑談を開く（JSを介さないので確実に開く）。
 // PWAの外のURLなので、Androidではブラウザのタブが上に重なって開き、閉じるとホームに戻る。
 // 開く先の変更は 設定 から。
-const APP_VER='v66';
+const APP_VER='v67';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   const old=document.querySelector('.tab[data-k="chat"]');if(!old)return;
@@ -629,42 +702,76 @@ function tick(){
 }
 tick();setInterval(tick,1000);
 
-const H=d=>d.getHours();
-const lines=['おかえり。今日もちゃんと進んでたね','少し休もう。続きはわたしが覚えておく','焦らなくていい。ひとつずつ、ね','ノイズは消しておく。集中していいよ','……べつに、ずっと見てたわけじゃない。ちょっとだけ','終わったら、星でも見に行こうか'];
-let li=0;
-function say(){
-  const b=$('bubble');b.classList.add('fade');
-  setTimeout(()=>{li=(li+1)%lines.length;b.textContent=lines[li];b.classList.remove('fade')},300);
+// ひとこと（v67）: いつもの言葉に、時間帯・タスク・日付に合わせた言葉と、設定で足した言葉を混ぜる。
+// 口調は lumi.md の要約に合わせる。叱る・急かす・比べる言い方はしない。
+const LINES=['今日もちゃんと進んでたね','少し休もう。続きはわたしが覚えておく','焦らなくていい。ひとつずつ、ね','ノイズは消しておく。集中していいよ','……べつに、ずっと見てたわけじゃない。ちょっとだけ','終わったら、星でも見に行こうか'];
+const band=h=>h<5?'late':h<11?'morning':h<17?'day':h<20?'evening':'night';
+const TIME_LINES={
+  morning:['おはよう。ゆっくり始めよう','朝の空気、静かでいいね','まだ朝だよ。急がなくて大丈夫'],
+  day:['お昼は食べた？ 少し座ろうか','外、明るいね。目を休めてもいいよ','いいペースだと思う。ちゃんと見てるよ'],
+  evening:['夕方だね。ひと息つこうか','今日のぶん、ちゃんと積み上がってるよ','日が落ちてきたね。ここは静かだよ'],
+  night:['今日もおつかれさま','夜は静かでいいね。好きなことをしよう','あとは、のんびりでいいよ'],
+  late:['{h}時だね。きりのいいところで、休もうか','静かな時間だね。わたしも起きてるよ','遅くまでおつかれさま。温かいものでも飲もう']
+};
+const HELLO={morning:'おはよう。今日もひとつずつ、ね',day:'おかえり。いいところに来たね',evening:'おかえり。少し座ろうか',night:'おかえり。今日もおつかれさま',late:'おかえり。{h}時だね。静かにしておくよ'};
+function contextLines(){
+  const d=nowD(),h=d.getHours(),md=(d.getMonth()+1)+'/'+d.getDate(),out=TIME_LINES[band(h)].map(t=>t.replace('{h}',h));
+  const left=tasks.filter(t=>!t.done).length;
+  if(left===1)out.push('タスクはあとひとつ。終わったら、のんびりしよう','残りはひとつだけ。ここまで来たね');
+  else if(left>1&&left<=4)out.push(`タスクはあと${left}つ。ひとつずつ、ね`,`あと${left}つ。どれからでもいいよ`);
+  else if(left>4)out.push('タスクは、ひとつだけ選べば十分だよ','全部じゃなくていい。気になるものから、ね');
+  else if(tasks.length)out.push('タスクは全部終わってる。ちゃんと見てたよ','今日の分は終わり。ゆっくりしていいよ');
+  if(memos.idea.length)out.push('アイデア、ちゃんと残してあるよ');
+  if(md==='12/31')out.push('今年もおつかれさま。ちゃんと見てたよ');
+  if(md==='1/1')out.push('あけましておめでとう。今年もひとつずつ、ね');
+  return out;
 }
-$('bubble').onclick=say;setInterval(say,30000);
+let recent=[],sayTimer=0,fadeTimer=0;
+function showLine(t){
+  recent=[t].concat(recent.filter(x=>x!==t)).slice(0,5);
+  const b=$('bubble');b.classList.add('fade');
+  clearTimeout(fadeTimer);
+  fadeTimer=setTimeout(()=>{b.textContent=t;b.classList.remove('fade')},300);
+  armSay();
+}
+// 出た直後の言葉は選ばない。候補が全部出たばかりなら、直前の1つだけ避ける
+function pickLine(){
+  const r=Math.random(),own=sayConf.own;
+  const pool=own.length&&r<.3?own:r<.7?contextLines():LINES;
+  const all=LINES.concat(own,contextLines());
+  const c=[pool.filter(t=>!recent.includes(t)),all.filter(t=>!recent.includes(t)),all.filter(t=>t!==recent[0])].find(a=>a.length);
+  return c[Math.floor(Math.random()*c.length)];
+}
+function say(){showLine(pickLine())}
+// 次のひとことを予約する。話すたびに数え直す
+function armSay(){
+  clearTimeout(sayTimer);
+  if(sayConf.freq==='tap')return;
+  sayTimer=setTimeout(()=>{if(document.hidden)armSay();else say()},+sayConf.freq*1000);
+}
+function sayTaskDone(){showLine(tasks.some(t=>!t.done)?'ひとつ終わったね。ちゃんと見てるよ':'全部終わったね。ゆっくりしていいよ')}
+// 開いたときのあいさつ。保存がしばらく空いていたら、1日1回だけ先に伝える
+function greet(){
+  const d=nowD(),today=dstr(d);
+  if(backupDue()&&backup.nudged!==today){
+    backup.nudged=today;saveBackup();
+    showLine(backupAge()===null?'記録はこのスマホの中だけ。時間があるときに、設定から保存しておこうか':'記録の保存、しばらく空いてるね。時間があるときに、設定からどうぞ');
+  }else showLine(HELLO[band(d.getHours())].replace('{h}',d.getHours()));
+}
+$('bubble').onclick=say;
+greet();
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)hiddenAt=Date.now();
+  else if(hiddenAt&&Date.now()-hiddenAt>30*60000)greet();
+});
 
 const ch=$('chara');
 ch.onclick=()=>{say();playTapReaction()};
-ch.addEventListener('animationend',()=>ch.classList.remove('tap'));
 
-// アカリの動き（おためし）。設定シートで1つずつオン/オフ。保存キー: lumi-motion-v1（配列）
-const MOTIONS=[['breath','呼吸','ゆっくり小さく上下する'],['float','ふわっと浮遊','大きめにゆっくり漂う'],['tap','タップに反応','触ると少し跳ねて傾く'],['glow','光の演出','ヘッドホンの光と星の粒'],['sway','ゆっくり横揺れ','傾けなくても、奥行きつきで左右にゆれる'],['tilt','傾きに連動','スマホを傾けると奥行きが出る'],['blink','まばたき','ときどき目を閉じる']];
-let motion=[];try{motion=JSON.parse(localStorage.getItem('lumi-motion-v1'))||[]}catch(e){}if(!Array.isArray(motion))motion=[];
-function applyMotion(){const ph=$('phone');MOTIONS.forEach(([k])=>ph.classList.toggle('m-'+k,motion.includes(k)));if(motion.includes('tilt'))startTilt()}
-function motionHTML(){return '<div class="tmeta">アカリの動き（おためし）。タップでオン/オフ。</div><div class="motion-list">'+MOTIONS.map(([k,t,d])=>`<button data-motion="${k}"><span>${t}<small>${d}</small></span><b class="${motion.includes(k)?'on':'off'}">${motion.includes(k)?'オン':'オフ'}</b></button>`).join('')+'</div>'}
-function bindMotion(){$('sh-x').querySelectorAll('[data-motion]').forEach(b=>b.onclick=()=>{const k=b.dataset.motion;if(k==='tilt'&&!motion.includes(k)&&window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().catch(()=>{});const other={sway:'tilt',tilt:'sway'}[k];motion=motion.includes(k)?motion.filter(x=>x!==k):motion.filter(x=>x!==other).concat(k);try{localStorage.setItem('lumi-motion-v1',JSON.stringify(motion))}catch(e){}applyMotion();$('sh-x').querySelectorAll('[data-motion]').forEach(x=>{const on=motion.includes(x.dataset.motion),f=x.querySelector('b');f.className=on?'on':'off';f.textContent=on?'オン':'オフ'})})}
-let tiltOn=false,tilt0=null;
-function startTilt(){
-  if(tiltOn)return;tiltOn=true;
-  const go=()=>window.addEventListener('deviceorientation',e=>{
-    if(!motion.includes('tilt')||e.beta==null)return;
-    if(!tilt0)tilt0={b:e.beta,g:e.gamma};
-    const cl=v=>Math.max(-1,Math.min(1,v));
-    const x=cl((e.gamma-tilt0.g)/20),y=cl((e.beta-tilt0.b)/20);
-    const ph=$('phone');ph.style.setProperty('--tx',(x*10).toFixed(1)+'px');ph.style.setProperty('--ty',(y*8).toFixed(1)+'px');
-  });
-  go();
-}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)tilt0=null});
 // まばたき: 目を閉じた差分（lumi-blink.webp、目の部分だけ）を一瞬重ねる
 function blinkOnce(){const e=$('blink');e.classList.add('on');setTimeout(()=>e.classList.remove('on'),120)}
-(function blinkLoop(){setTimeout(()=>{if(motion.includes('blink')&&!document.hidden){blinkOnce();if(Math.random()<.2)setTimeout(blinkOnce,260)}blinkLoop()},2800+Math.random()*3500)})();
-applyMotion();
+(function blinkLoop(){setTimeout(()=>{if(!document.hidden){blinkOnce();if(Math.random()<.2)setTimeout(blinkOnce,260)}blinkLoop()},2800+Math.random()*3500)})();
 
 // フレームモーション v66: WebPコマをcanvasで24fps実時間再生
 const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5}};
