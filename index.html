@@ -60,6 +60,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .bk-msg:empty{display:none}
 /* frame motion v66 */
 .chara{left:0;bottom:0;transform:none;width:100%;height:100%;z-index:0}
+/* 画面いっぱいのボタンなので、ブラウザ標準のタップ表示（全体が水色に光る）を消す */
+.chara,.bubble{-webkit-tap-highlight-color:transparent}
 /* 横揺れ（±5px）で端に後ろの背景が見えないよう、ひと回り大きく描く */
 .chara canvas{position:absolute;left:-8px;top:-2px;width:calc(100% + 16px);height:calc(100% + 4px);display:block}
 .chara .static-fallback{position:absolute;left:50%;bottom:-6%;transform:translateX(-50%);width:109%}
@@ -852,7 +854,7 @@ $('slots').querySelectorAll('.btn').forEach(b=>{
 });
 placeButtons();taskBadge();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v71';
+const APP_VER='v72';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
@@ -937,15 +939,15 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 const ch=$('chara');
-ch.onclick=()=>{say();playTapReaction()};
+ch.onclick=()=>{if(shyTurn())startShy();else{say();playTapReaction()}};
 
 // まばたき: 目を閉じた差分（lumi-blink.webp、目の部分だけ）を一瞬重ねる
 function blinkOnce(){const e=$('blink');e.classList.add('on');setTimeout(()=>e.classList.remove('on'),120)}
 (function blinkLoop(){setTimeout(()=>{if(!document.hidden){blinkOnce();if(Math.random()<.2)setTimeout(blinkOnce,260)}blinkLoop()},2800+Math.random()*3500)})();
 
 // フレームモーション v66: WebPコマをcanvasで24fps実時間再生
-const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5}};
-const motionFrames={idle:[],tapa:[],tapb:[]};
+const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},shy:{n:96,bundles:5}};
+const motionFrames={idle:[],tapa:[],tapb:[],shy:[]};
 let motionLoaded=0,motionMode='idle',motionStart=performance.now(),nextTap='tapa',motionPlaying=false;
 const motionCanvas=$('motion-canvas'),motionCtx=motionCanvas.getContext('2d');
 const bitmapCache=new Map();
@@ -988,7 +990,18 @@ function playTapReaction(){
   if(motionPlaying||motionFrames[nextTap].length<12)return;
   motionMode=nextTap;motionPlaying=true;motionStart=performance.now();
   nextTap=nextTap==='tapa'?'tapb':'tapa';
+  shyLeft--;
 }
+// 照れ: タップの反応5回に1回くらい（4〜6回目）、ウィンクの代わりに再生する。コマはウィンクの後から読み込む
+const SHY_LINE='……そんなに見ないで';
+const shyGap=()=>3+Math.floor(Math.random()*3);
+let shyLeft=shyGap();
+const shyTurn=()=>!motionPlaying&&shyLeft<=0&&motionFrames.shy.length>=MOTION_CLIPS.shy.n;
+function startShy(){
+  motionMode='shy';motionPlaying=true;motionStart=performance.now();shyLeft=shyGap();
+  setTimeout(()=>showLine(SHY_LINE),300);
+}
+async function loadShy(){for(let b=1;b<=MOTION_CLIPS.shy.bundles;b++)await loadMotionBundle('shy',b)}
 async function loadMotionBundle(clip,b){
   const res=await fetch(`motion/${clip}-${b}.txt?v=66`);
   if(!res.ok)throw new Error(clip+b);
@@ -998,7 +1011,7 @@ async function loadMotionBundle(clip,b){
     const bin=atob(line),bytes=new Uint8Array(bin.length);
     for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
     motionFrames[clip].push(new Blob([bytes],{type:'image/webp'}));
-    motionLoaded++;
+    if(clip!=='shy')motionLoaded++;
   }
   const el=$('motion-loading');
   el.textContent=`動きを読み込み中 ${motionLoaded}/312`;
@@ -1009,6 +1022,8 @@ async function loadMotionBundle(clip,b){
     // 待機を先に、反応は後から順に読み込む
     for(const clip of ['idle','tapa','tapb'])
       for(let b=1;b<=MOTION_CLIPS[clip].bundles;b++)await loadMotionBundle(clip,b);
+    // 照れが読み込めなくても、待機とウィンクはそのまま動く
+    loadShy().catch(()=>{});
   }catch(e){
     const el=$('motion-loading');el.textContent='動きの読み込みに失敗しました';
   }
