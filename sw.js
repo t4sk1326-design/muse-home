@@ -1,4 +1,4 @@
-const C='muse-v72',F=['./','index.html','lumi.webp','lumi-blink.webp','sky.webp','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='muse-v73',F=['./','index.html','lumi.webp','lumi-blink.webp','sky.webp','manifest.webmanifest','icon-192.png','icon-512.png'];
 // 動きのコマ（motion/、約50MB）は版とは別のキャッシュに置き、版を上げても読み直さない。
 // コマを差し替えたときだけ、M の番号と index.html の motion/…?v= を一緒に上げる。
 const M='muse-motion-v66';
