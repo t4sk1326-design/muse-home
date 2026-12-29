@@ -854,7 +854,7 @@ $('slots').querySelectorAll('.btn').forEach(b=>{
 });
 placeButtons();taskBadge();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v71';
+const APP_VER='v72';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
@@ -946,7 +946,7 @@ function blinkOnce(){const e=$('blink');e.classList.add('on');setTimeout(()=>e.c
 (function blinkLoop(){setTimeout(()=>{if(!document.hidden){blinkOnce();if(Math.random()<.2)setTimeout(blinkOnce,260)}blinkLoop()},2800+Math.random()*3500)})();
 
 // フレームモーション v66: WebPコマをcanvasで24fps実時間再生
-const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:96,bundles:5},shy:{n:96,bundles:5}};
+const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:119,bundles:6},shy:{n:96,bundles:5}};
 const motionFrames={idle:[],tapa:[],tapb:[],sleepy:[],shy:[]};
 let motionLoaded=0,motionMode='idle',motionStart=performance.now(),nextTap='tapa',motionPlaying=false;
 const motionCanvas=$('motion-canvas'),motionCtx=motionCanvas.getContext('2d');
@@ -1024,7 +1024,7 @@ function startSleepy(now){
   sleepyWanted=false;motionMode='sleepy';motionPlaying=true;motionStart=now;
   try{localStorage.setItem('lumi-sleepy-v1',nightKey(nowD()))}catch(e){}
   // 口が開くころに言葉が出るようにする（吹き出しの切り替えに0.3秒）
-  setTimeout(()=>showLine(SLEEPY_LINE),700);
+  setTimeout(()=>showLine(SLEEPY_LINE),1300);
 }
 // 読み込みに失敗しても、待機とウィンクはそのまま動く
 function maybeSleepy(){
