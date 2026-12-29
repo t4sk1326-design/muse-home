@@ -87,13 +87,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .tab[aria-selected=true]{background:rgba(110,90,70,.45)}
 .sheet{z-index:10;position:absolute;left:0;right:0;bottom:0;max-height:62%;border-radius:28px 28px 0 0;padding:14px 20px 24px;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);overflow:auto;background:rgba(255,250,243,.9)}
 .sheet.open{transform:none}
-.sheet .grab{width:44px;height:5px;border-radius:3px;background:#cdbfa9;margin:0 auto 12px}
-.sheet h2{margin:0 0 12px;font-size:20px}
+.sheet .grab{position:relative;z-index:8;width:44px;height:5px;border-radius:3px;background:#cdbfa9;margin:0 auto 4px}
+/* 見出しと×はスクロールしても上に残す */
+.sheet h2{position:sticky;top:0;z-index:7;margin:0 -20px 8px;padding:10px 72px 10px 20px;font-size:20px;line-height:28px;background:#faf6f0;box-shadow:0 -20px 0 #faf6f0}
+.sheet.full h2{background:#fff;box-shadow:0 -20px 0 #fff}
 .sheet ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .sheet li{background:#fff;border-radius:16px;padding:12px 14px;font-size:15px;display:grid;gap:6px}
 .sheet li span{color:var(--soft);font-size:13px}
 .bar{height:8px;border-radius:4px;background:#eee3d2;overflow:hidden}.bar b{display:block;height:100%;background:var(--mint);border-radius:4px}
-.sheet .close{position:absolute;right:14px;top:10px;width:44px;height:44px;border-radius:50%;font-size:22px;color:var(--soft)}
+.sheet .close,.cal-x{display:block;position:sticky;top:2px;z-index:8;width:44px;height:44px;margin:2px -6px -46px auto;border-radius:50%;font-size:22px;color:var(--soft);background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(80,60,40,.16)}
 .tab{position:relative}
 .trow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:10px 12px;margin-bottom:10px}
 .tcheck{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--mint);color:#fff;font-size:15px;line-height:1;display:grid;place-items:center}
@@ -139,11 +141,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .cal-totals b{display:block;font-size:15px;margin-top:3px}
 .cal-totals small{display:block;font-size:11px;color:var(--soft);margin-top:2px}
 .cal-hint{color:var(--soft);font-size:12px;text-align:center;margin-top:10px}
-.cal-backdrop{position:fixed;inset:0;background:rgba(10,14,24,.45);z-index:40;display:grid;align-items:end}
-.cal-modal{background:rgba(255,250,243,.98);border-radius:28px 28px 0 0;padding:18px 20px 26px;max-height:88dvh;overflow:auto;position:relative}
+.cal-backdrop{position:fixed;inset:0;background:rgba(10,14,24,.45);z-index:40;display:grid;grid-template-rows:100%;align-items:end}
+.sheet:has(.cal-backdrop){overflow:hidden}
+.cal-modal{background:rgba(255,250,243,.98);border-radius:28px 28px 0 0;padding:18px 20px 26px;max-height:100%;overflow:auto;position:relative}
 .cal-modal .grab{width:44px;height:5px;border-radius:3px;background:#cdbfa9;margin:0 auto 12px}
 .cal-modal h3{margin:0 0 8px;font-size:18px}
-.cal-x{position:absolute;right:14px;top:10px;width:44px;height:44px;border-radius:50%;font-size:22px;color:var(--soft)}
 .app-search{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1px solid #ddd2bd;font-size:16px;font-family:inherit;background:#fff;color:var(--ink);margin-bottom:12px}
 .app-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px}
 .app-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--ink);text-align:center;word-break:break-all;text-decoration:none;-webkit-tap-highlight-color:transparent}
@@ -344,6 +346,7 @@ function renderCal(){
   $('cal-next').onclick=()=>{calCursor.setMonth(calCursor.getMonth()+1);renderCal()};
   $('sh-x').querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{calSel=b.dataset.day;calFormOpen=true;const d=new Date(calSel+'T00:00:00');if(d.getMonth()!==m||d.getFullYear()!==y)calCursor=new Date(d.getFullYear(),d.getMonth(),1);renderCal()});
   if(calFormOpen){
+    sheet.scrollTop=0;
     $('cal-x').onclick=()=>{calFormOpen=false;renderCal()};
     $('cal-backdrop').onclick=e=>{if(e.target.id==='cal-backdrop'){calFormOpen=false;renderCal()}};
     $('sh-x').querySelectorAll('[data-ledel]').forEach(b=>b.onclick=()=>{ledger=ledger.filter(e=>String(e.id)!==b.dataset.ledel);saveLedger();renderCal()});
@@ -670,7 +673,7 @@ function open(k){
     const [t,items]=D[k];$('sh-t').textContent=t;$('sh-x').innerHTML='';
     $('sh-l').innerHTML=items.map(([a,b,p])=>`<li><strong>${a}</strong><span>${b}</span>${p!=null?`<div class="bar"><b style="width:${p}%"></b></div>`:''}</li>`).join('');
   }
-  sheet.classList.add('open');
+  sheet.scrollTop=0;sheet.classList.add('open');
 }
 document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>open(b.dataset.k));
 // チャットタブ: 雑談URLが登録済みなら、普通のリンクとして雑談を開く（JSを介さないので確実に開く）。
