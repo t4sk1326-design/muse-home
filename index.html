@@ -854,7 +854,7 @@ $('slots').querySelectorAll('.btn').forEach(b=>{
 });
 placeButtons();taskBadge();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v73';
+const APP_VER='v74';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
@@ -939,15 +939,16 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 const ch=$('chara');
-ch.onclick=()=>{if(shyTurn())startShy();else{say();playTapReaction()}};
+ch.onclick=()=>{const c=specialTurn();if(c)startSpecial(c);else{say();playTapReaction()}};
 
 // まばたき: 目を閉じた差分（lumi-blink.webp、目の部分だけ）を一瞬重ねる
 function blinkOnce(){const e=$('blink');e.classList.add('on');setTimeout(()=>e.classList.remove('on'),120)}
 (function blinkLoop(){setTimeout(()=>{if(!document.hidden){blinkOnce();if(Math.random()<.2)setTimeout(blinkOnce,260)}blinkLoop()},2800+Math.random()*3500)})();
 
 // フレームモーション v66: WebPコマをcanvasで24fps実時間再生
-const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:119,bundles:6},shy:{n:96,bundles:5}};
-const motionFrames={idle:[],tapa:[],tapb:[],sleepy:[],shy:[]};
+// v はコマの版（省略時は66）。1つの動きだけ差し替えるときは、その動きの v を上げる（他の動きは読み直さない）
+const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:119,bundles:6},shy:{n:96,bundles:5},poke:{n:96,bundles:5,v:1}};
+const motionFrames={idle:[],tapa:[],tapb:[],sleepy:[],shy:[],poke:[]};
 let motionLoaded=0,motionMode='idle',motionStart=performance.now(),nextTap='tapa',motionPlaying=false;
 const motionCanvas=$('motion-canvas'),motionCtx=motionCanvas.getContext('2d');
 const bitmapCache=new Map();
@@ -995,16 +996,23 @@ function playTapReaction(){
   if(motionPlaying||motionFrames[nextTap].length<12)return;
   motionMode=nextTap;motionPlaying=true;motionStart=performance.now();
   nextTap=nextTap==='tapa'?'tapb':'tapa';
-  shyLeft--;
+  specialLeft--;
 }
-// 照れ: タップの反応5回に1回くらい（4〜6回目）、ウィンクの代わりに再生する。コマはウィンクの後から読み込む
-const SHY_LINE='……そんなに見ないで';
-const shyGap=()=>3+Math.floor(Math.random()*3);
-let shyLeft=shyGap();
-const shyTurn=()=>!motionPlaying&&shyLeft<=0&&motionFrames.shy.length>=MOTION_CLIPS.shy.n;
-function startShy(){
-  motionMode='shy';motionPlaying=true;motionStart=performance.now();shyLeft=shyGap();
-  setTimeout(()=>showLine(SHY_LINE),300);
+// 照れとちょん: タップの反応4〜6回ごとに1回、ウィンクの代わりに交互に再生する。コマはウィンクの後から読み込む
+// at は言葉を出すまでの時間（ミリ秒）。ちょんは指が画面に触れるころ
+const SPECIALS={shy:{line:'……そんなに見ないで',at:300},poke:{line:'……ねえ、見えてる？',at:1700}};
+const specialGap=()=>3+Math.floor(Math.random()*3);
+let specialLeft=specialGap(),nextSpecial=Math.random()<.5?'shy':'poke';
+const clipReady=c=>motionFrames[c].length>=MOTION_CLIPS[c].n;
+// 次に出す動き。まだ読み込めていなければ、もう片方を出す
+function specialTurn(){
+  if(motionPlaying||specialLeft>0)return '';
+  return [nextSpecial,nextSpecial==='shy'?'poke':'shy'].find(clipReady)||'';
+}
+function startSpecial(c){
+  motionMode=c;motionPlaying=true;motionStart=performance.now();
+  specialLeft=specialGap();nextSpecial=c==='shy'?'poke':'shy';
+  setTimeout(()=>showLine(SPECIALS[c].line),SPECIALS[c].at);
 }
 // 眠い: 22時〜4時の間、1時間に1回（22時台〜3時台のそれぞれ1回）。開いたときと、開いたまま次の時間になったときに出す。
 // シートの操作中・配置の編集中・他の動きの間は、終わるまで待つ。コマは必要になったときに、待機の後から読み込む
@@ -1040,9 +1048,9 @@ function maybeSleepy(){
   sleepyWanted=slot;
   return loadSleepy().catch(()=>{sleepyFailed=slot;if(sleepyWanted===slot)sleepyWanted=''});
 }
-async function loadShy(){for(let b=1;b<=MOTION_CLIPS.shy.bundles;b++)await loadMotionBundle('shy',b)}
+async function loadSpecial(c){for(let b=1;b<=MOTION_CLIPS[c].bundles;b++)await loadMotionBundle(c,b)}
 async function loadMotionBundle(clip,b){
-  const res=await fetch(`motion/${clip}-${b}.txt?v=66`);
+  const res=await fetch(`motion/${clip}-${b}.txt?v=${MOTION_CLIPS[clip].v||66}`);
   if(!res.ok)throw new Error(clip+b);
   const text=await res.text();
   for(const line of text.split('\n')){
@@ -1050,7 +1058,7 @@ async function loadMotionBundle(clip,b){
     const bin=atob(line),bytes=new Uint8Array(bin.length);
     for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
     motionFrames[clip].push(new Blob([bytes],{type:'image/webp'}));
-    if(clip!=='sleepy'&&clip!=='shy')motionLoaded++;
+    if(clip!=='sleepy'&&!SPECIALS[clip])motionLoaded++;
   }
   const el=$('motion-loading');
   el.textContent=`動きを読み込み中 ${motionLoaded}/312`;
@@ -1065,8 +1073,8 @@ async function loadMotionBundle(clip,b){
     }
     document.addEventListener('visibilitychange',maybeSleepy);
     setInterval(maybeSleepy,15000);
-    // 照れが読み込めなくても、待機とウィンクはそのまま動く
-    loadShy().catch(()=>{});
+    // 照れとちょんが読み込めなくても、待機とウィンクはそのまま動く
+    for(const c in SPECIALS)await loadSpecial(c).catch(()=>{});
   }catch(e){
     const el=$('motion-loading');el.textContent='動きの読み込みに失敗しました';
   }
