@@ -1117,7 +1117,7 @@ function blinkOnce(){const e=$('blink');e.classList.add('on');setTimeout(()=>e.c
 
 // フレームモーション v66: WebPコマをcanvasで24fps実時間再生
 // v はコマの版（省略時は66）。1つの動きだけ差し替えるときは、その動きの v を上げる（他の動きは読み直さない）
-const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:119,bundles:6},shy:{n:96,bundles:5},poke:{n:96,bundles:5,v:1}};
+const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:119,bundles:6},shy:{n:96,bundles:5},poke:{n:134,bundles:7,v:2}};
 const motionFrames={idle:[],tapa:[],tapb:[],sleepy:[],shy:[],poke:[]};
 let motionLoaded=0,motionMode='idle',motionStart=performance.now(),nextTap='tapa',motionPlaying=false;
 const motionCanvas=$('motion-canvas'),motionCtx=motionCanvas.getContext('2d');
@@ -1171,7 +1171,7 @@ function playTapReaction(){
 // ちょんと照れ: タップの反応2〜3回ごとに1回、ウィンクの代わりに交互に再生する。開いて最初に出るのはちょん。
 // コマはウィンクの後から、ここに並べた順に読み込む（ちょんが先）
 // at は言葉を出すまでの時間（ミリ秒）。ちょんは指が画面に触れるころ
-const SPECIALS={poke:{line:'……ねえ、見えてる？',at:1700},shy:{line:'……そんなに見ないで',at:300}};
+const SPECIALS={poke:{line:'……ねえ、見えてる？',at:1800},shy:{line:'……そんなに見ないで',at:300}};
 const specialGap=()=>1+Math.floor(Math.random()*2);
 let specialLeft=specialGap(),nextSpecial='poke';
 const clipReady=c=>motionFrames[c].length>=MOTION_CLIPS[c].n;
