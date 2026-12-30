@@ -326,7 +326,7 @@ login:['ログイン',[['アカウント未接続','ここにログイン画面�
 };
 // 枠に置くボタン [id, 絵, 名前, 最初の枠]。増やすときはここに足すだけでよい（保存済みの配置では、最初の枠か空いている枠に自動で出る）
 const BTN=[['chat','chat','チャット','d0'],['idea','idea','アイデア','d1'],['task','task','タスク','d2'],['apps','apps','アプリ','d3'],['research','search','リサーチ','d4'],
-['cal','cal','カレンダー','b0'],['news','news','ニュース','b1'],['req','send','新規依頼','b2'],['serial','note','連番メモ','b3'],['set','gear','設定','b4'],['gengo','tile','麻雀言語化','r3']];
+['cal','cal','カレンダー','b0'],['news','news','ニュース','b1'],['req','send','新規依頼','b2'],['serial','note','連番メモ','b3'],['set','gear','設定','b4'],['gengo','tile','雀針盤','r3']];
 const $=s=>document.getElementById(s);
 
 const sheet=$('sheet');
@@ -531,9 +531,9 @@ function renderChat(edit){
     };
   }
 }
-// Claudeリサーチと麻雀言語化: 本人だけが開ける画面なので、URLは公開コードに書かず端末に登録する
+// Claudeリサーチと雀針盤: 本人だけが開ける画面なので、URLは公開コードに書かず端末に登録する
 const RESEARCH_KEY='lumi-claude-research-url-v1',GENGO_KEY='lumi-gengo-url-v1';
-const PRIV={research:{key:RESEARCH_KEY,name:'Claudeリサーチ',btn:'リサーチ'},gengo:{key:GENGO_KEY,name:'麻雀言語化',btn:'麻雀言語化'}};
+const PRIV={research:{key:RESEARCH_KEY,name:'Claudeリサーチ',btn:'リサーチ'},gengo:{key:GENGO_KEY,name:'雀針盤',btn:'雀針盤'}};
 const okClaude=u=>typeof u==='string'&&/^https:\/\/claude\.ai\/\S+$/.test(u);
 const privUrl=id=>{try{return localStorage.getItem(PRIV[id].key)||''}catch(e){return ''}};
 function renderPriv(id,edit){
@@ -671,7 +671,7 @@ function renderSet(){
    `<h3 class="set-h">ボタンの配置</h3><div class="set-card"><p>ホーム画面のボタンを長押ししても、変えられるよ。</p><div class="bk-btns" style="margin:0;grid-template-columns:1fr"><button id="set-layout">配置を変える</button></div></div>`+
    `<h3 class="set-h">見た目</h3><ul><li><strong>立ち絵</strong><span>アカリ（正本）</span></li><li><strong>キャラ</strong><span>アカリ（静かに見守る、クールでやさしい子）</span></li><li><strong>テーマ</strong><span>星空</span></li></ul>`+
    `<div class="chat-note" style="margin:8px 0 10px">見た目の切り替えは準備中だよ。</div>`+
-   `<button class="chat-change" id="set-chat">雑談の開く先を変える</button> <button class="chat-change" id="set-rs">Claudeリサーチの開く先を変える</button> <button class="chat-change" id="set-gengo">麻雀言語化の開く先を変える</button><div class="chat-note">画面の版: ${APP_VER}</div>`;
+   `<button class="chat-change" id="set-chat">雑談の開く先を変える</button> <button class="chat-change" id="set-rs">Claudeリサーチの開く先を変える</button> <button class="chat-change" id="set-gengo">雀針盤の開く先を変える</button><div class="chat-note">画面の版: ${APP_VER}</div>`;
   $('sh-x').querySelectorAll('[data-freq]').forEach(b=>b.onclick=()=>{
     sayConf.freq=b.dataset.freq;saveSay();armSay();
     $('sh-x').querySelectorAll('[data-freq]').forEach(x=>x.setAttribute('aria-pressed',x===b));
@@ -726,7 +726,7 @@ async function previewBackup(file){
   };
   const useSerial=inc.serial.length&&!serialRows.length;
   const parts=[['収支',inc.ledger.length],['タスク',inc.tasks.length],['アイデア',inc.ideas.length+inc.notes.length],['依頼の履歴',inc.requests.length],['連番メモ',useSerial?inc.serial.length:0]].filter(x=>x[1]).map(x=>`${x[0]} ${x[1]}件`);
-  const swaps=[inc.apps.length&&'アプリの並び',inc.chatUrl&&'雑談の開く先',inc.researchUrl&&'Claudeリサーチの開く先',inc.gengoUrl&&'麻雀言語化の開く先',inc.say&&inc.say.freq&&'ひとことの頻度',inc.layout&&'ボタンの配置'].filter(Boolean);
+  const swaps=[inc.apps.length&&'アプリの並び',inc.chatUrl&&'雑談の開く先',inc.researchUrl&&'Claudeリサーチの開く先',inc.gengoUrl&&'雀針盤の開く先',inc.say&&inc.say.freq&&'ひとことの頻度',inc.layout&&'ボタンの配置'].filter(Boolean);
   if(inc.say&&inc.say.own.length)parts.push(`足した言葉 ${inc.say.own.length}個`);
   if(!parts.length&&!swaps.length){bkMsg(inc.serial.length?'連番メモに今の記録があるから、読み込まずにおいたよ。':'読み込める記録がなかったよ。');return}
   bkMsg((parts.length?parts.join('、')+'を読み込むね。今ある記録は消さずに足すよ。':'')+(swaps.length?`\n${swaps.join('と')}は、ファイルのものに置き換わるよ。`:'')+(inc.serial.length&&!useSerial?'\n連番メモは今の記録があるから、そのままにするね。':''));
