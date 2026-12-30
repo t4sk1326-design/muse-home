@@ -1010,7 +1010,7 @@ document.addEventListener('keydown',e=>{
 });
 markPage();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v79';
+const APP_VER='v80';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
