@@ -76,6 +76,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 /* 2ページ目（プライベート）の絵 home.webp: 背景ごとの1枚絵。1ページ目のコマと同じ9:16、同じ範囲に描くので、
    差し替える絵も目の位置と大きさを待機のコマに合わせておく */
 .chara .home-art{position:absolute;left:-8px;top:-2px;width:calc(100% + 16px);height:calc(100% + 4px);max-width:none;object-fit:cover;filter:none;-webkit-mask-image:none;mask-image:none}
+/* 揺れる絵（v76）。描けたら .live が付いて、下の1枚絵の上に重なる */
+#home-canvas{display:none}
+.live #home-canvas{display:block}
 /* 画面いっぱいのボタンなので、ブラウザ標準のタップ表示（全体が水色に光る）を消す */
 .chara,.bubble{-webkit-tap-highlight-color:transparent}
 /* 横揺れ（±5px）で端に後ろの背景が見えないよう、ひと回り大きく描く */
@@ -278,6 +281,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <section class="face away" data-pg="1" aria-label="プライベート">
     <button class="chara" id="chara-home" aria-label="アカリに話しかける">
       <img class="home-art" id="home-art" src="home.webp" alt="部屋でくつろぐアカリ" draggable="false">
+      <canvas id="home-canvas" aria-hidden="true"></canvas>
     </button>
     <div class="clock glass" aria-label="時計"><div class="time"><span class="hm">--:--</span><small class="sec">--</small></div><div class="date"></div></div>
     <button class="bubble">のんびりしよう</button>
@@ -996,7 +1000,7 @@ document.addEventListener('keydown',e=>{
 });
 markPage();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v75';
+const APP_VER='v76';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
@@ -1176,6 +1180,78 @@ function startSpecial(c){
   specialLeft=specialGap();nextSpecial=c==='shy'?'poke':'shy';
   setTimeout(()=>{if(page===0)showLine(SPECIALS[c].line)},SPECIALS[c].at);
 }
+// 2ページ目の揺れ（v76）: 1枚絵 home.webp の人物の範囲（home-mask.png）だけを、WebGL で数pxずつ動かす。
+// 動いて見えるすき間は、人物のいない部屋 home-room.webp で埋める。目を閉じた絵は home-blink.webp（目の周りだけ、位置は HOME_EYES）。
+// 座標は home.webp の px（1088x1920）。絵を差し替えるときは4枚とも作り直す。描けない端末では、1枚絵のまま動かない
+const HOME_EYES=[328,1000,368,184];
+let homeAmp=1; // 揺れの大きさ
+const homeCanvas=$('home-canvas');
+const HOME_FRAG=`precision highp float;
+uniform sampler2D art,room,mask,lid;uniform vec2 view;uniform vec4 eyes,ph;uniform float amp,shut;
+const vec2 S=vec2(1088.,1920.);
+void main(){
+  float k=max(view.x/S.x,view.y/S.y);
+  vec2 p=(vec2(gl_FragCoord.x,view.y-gl_FragCoord.y)-view*.5)/k+S*.5;
+  float head=1.-smoothstep(1130.,1360.,p.y),body=1.-smoothstep(1350.,1900.,p.y);
+  float hair=smoothstep(300.,480.,abs(p.x-540.))*smoothstep(1000.,1600.,p.y);
+  vec2 d=vec2(0.);
+  d+=head*.0065*sin(ph.x)*vec2(1290.-p.y,p.x-535.);            // 首をかしげる
+  d.x+=body*1.6*sin(ph.x-.5);                                   // 体の重心
+  d.y-=body*2.4*(.5-.5*cos(ph.y));                              // 息
+  d.x+=hair*5.*sin(ph.z-p.y/420.)+hair*2.*sin(ph.w-p.y/260.);   // 髪の先
+  vec2 q=p-d*amp,u=q/S;
+  vec3 a=texture2D(art,u).rgb;
+  vec2 e=(q-eyes.xy)/eyes.zw;
+  if(shut>0.&&e.x>0.&&e.x<1.&&e.y>0.&&e.y<1.)a=mix(a,texture2D(lid,e).rgb,shut);
+  gl_FragColor=vec4(mix(texture2D(room,p/S).rgb,a,texture2D(mask,u).r),1.);
+}`;
+let homeDraw=null,homeImgs=null,homeLast=0,homeBlinkAt=0;
+function homeStart(){
+  const gl=homeCanvas.getContext('webgl',{alpha:false,antialias:false,depth:false});if(!gl)return;
+  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o};
+  const pr=gl.createProgram();
+  gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,HOME_FRAG));gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;
+  gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const at=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0);
+  const U=n=>gl.getUniformLocation(pr,n);
+  ['art','room','mask','lid'].forEach((n,i)=>{
+    gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,homeImgs[i]);
+    for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+    for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
+    gl.uniform1i(U(n),i);
+  });
+  gl.uniform4fv(U('eyes'),HOME_EYES);
+  const view=U('view'),ph=U('ph'),amp=U('amp'),shut=U('shut'),T=Math.PI*2;
+  homeDraw=now=>{
+    const c=homeCanvas,d=Math.min(devicePixelRatio||1,2),art=$('home-art'),w=Math.round(art.clientWidth*d),h=Math.round(art.clientHeight*d);
+    if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+    // まばたき: 1ページ目と同じく、一瞬だけ目を閉じた絵にする（途中を混ぜると二重に見える）
+    const b=now-homeBlinkAt,s=b>=0&&b<130?1:0,t=now/1000,f=n=>(t/n%1)*T;
+    gl.viewport(0,0,w,h);gl.uniform2f(view,w,h);
+    gl.uniform4f(ph,f(8.4),f(4.8),f(6.2),f(3.7));gl.uniform1f(amp,homeAmp);gl.uniform1f(shut,s);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    if(b>=130)homeBlinkAt=now+(Math.random()<.2?120:2800+Math.random()*3500);
+  };
+  homeDraw(performance.now());$('chara-home').classList.add('live');
+}
+function homeLoop(now){
+  requestAnimationFrame(homeLoop);
+  if(!homeDraw||document.hidden||(page!==1&&!turning)||now-homeLast<30)return; // 見えている間だけ、約30fpsで描く
+  homeLast=now;homeDraw(now);
+}
+(async()=>{
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  try{
+    homeImgs=await Promise.all(['home.webp','home-room.webp','home-mask.png','home-blink.webp'].map(async u=>{const i=new Image();i.src=u;await i.decode();return i}));
+    homeCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();homeDraw=null;$('chara-home').classList.remove('live')});
+    homeCanvas.addEventListener('webglcontextrestored',homeStart);
+    homeBlinkAt=performance.now()+2500;homeStart();requestAnimationFrame(homeLoop);
+  }catch(e){}
+})();
 // 眠い: 22時〜4時の間、1時間に1回（22時台〜3時台のそれぞれ1回）。開いたときと、開いたまま次の時間になったときに出す。
 // シートの操作中・配置の編集中・他の動きの間は、終わるまで待つ。コマは必要になったときに、待機の後から読み込む
 // キー: lumi-sleepy-v1（最後に再生した日付と時間帯）
