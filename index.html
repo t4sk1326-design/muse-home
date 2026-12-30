@@ -306,6 +306,7 @@ cal:'<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 9
 job:'<path d="m3 7 2 2 4-4M3 17l2 2 4-4M13 6h8M13 12h8M13 18h8"/>',
 news:'<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9h4M17.5 14.5h-7M15 18h-4.5"/><path class="f" d="M14 3.8Q14.72 7.08 18 7.8Q14.72 8.52 14 11.8Q13.28 8.52 10 7.8Q13.28 7.08 14 3.8z"/>',
 tile:'<rect x="4.5" y="2" width="15" height="20" rx="3"/><path d="M4.5 17.6h15"/><path class="f" d="M12 4.6Q13.05 8.75 17.2 9.8Q13.05 10.85 12 15Q10.95 10.85 6.8 9.8Q10.95 8.75 12 4.6z"/>',
+tana:'<rect x="3" y="2.5" width="18" height="19" rx="3"/><path d="M3 12.4h18"/><path class="f" d="M8.3 4Q8.95 6.55 11.5 7.2Q8.95 7.85 8.3 10.4Q7.65 7.85 5.1 7.2Q7.65 6.55 8.3 4z"/><rect x="13.8" y="5.4" width="3.8" height="3.8" rx="1"/><rect x="6.4" y="15.2" width="3.8" height="3.8" rx="1"/><circle class="f" cx="15.7" cy="17.1" r="2.1"/>',
 send:'<path class="f s" d="M17.45 2.69L18.03 6.64L21.6 8.4L18.03 10.16L17.45 14.11L14.67 11.25L10.75 11.93L12.6 8.4L10.75 4.87L14.67 5.55z"/><path d="M8.6 10.6 3 16.2M10.4 14.6 4 21M14.6 16.2 11 19.8"/>',
 sun:'<path d="M12 2v2M4.9 4.9l1.4 1.4M20 12h2M19.1 4.9l-1.4 1.4M15.9 12.7A4 4 0 0 0 8.5 9.5"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6z"/>',
 login:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
@@ -326,7 +327,7 @@ login:['ログイン',[['アカウント未接続','ここにログイン画面�
 };
 // 枠に置くボタン [id, 絵, 名前, 最初の枠]。増やすときはここに足すだけでよい（保存済みの配置では、最初の枠か空いている枠に自動で出る）
 const BTN=[['chat','chat','チャット','d0'],['idea','idea','アイデア','d1'],['task','task','タスク','d2'],['apps','apps','アプリ','d3'],['research','search','リサーチ','d4'],
-['cal','cal','カレンダー','b0'],['news','news','ニュース','b1'],['req','send','新規依頼','b2'],['serial','note','連番メモ','b3'],['set','gear','設定','b4'],['gengo','tile','雀針盤','r3']];
+['cal','cal','カレンダー','b0'],['news','news','ニュース','b1'],['req','send','新規依頼','b2'],['serial','note','連番メモ','b3'],['set','gear','設定','b4'],['gengo','tile','雀針盤','r3'],['tana','tana','Tana','r2']];
 const $=s=>document.getElementById(s);
 
 const sheet=$('sheet');
@@ -774,6 +775,8 @@ function open(k){
     $('sh-t').textContent='設定';$('sh-l').innerHTML='';renderSet();
   }else if(PRIV[k]){
     $('sh-t').textContent=PRIV[k].name;$('sh-l').innerHTML='';renderPriv(k);
+  }else if(k==='tana'){
+    $('sh-t').textContent='Tana';$('sh-l').innerHTML='';$('sh-x').innerHTML='<div class="chat-note">Tanaは、Androidのスマホで押すと開くよ。</div>';
   }else if(k==='chat'){
     $('sh-t').textContent='チャット';$('sh-l').innerHTML='';renderChat();
   }else{
@@ -799,6 +802,9 @@ for(let i=0;i<5;i++)SLOTS['d'+i]=[dockX(i,5),DOCK_Y];
 const ALWAYS='set'; // 消せないボタン
 // 開く先を登録すると、普通のリンクになるボタン
 const LINKS={chat:'lumi-chat-url-v1',research:RESEARCH_KEY,gengo:GENGO_KEY};
+// 開く先が決まっているボタン。Tana は t4sk の自作Androidアプリ（リンクを受け取れるのは 1.2 から）なので、Android のときだけリンクになる
+const TANA_URL='intent://open#Intent;scheme=tana;package=com.t4sk.applist;end',FIXED={tana:/Android/i.test(navigator.userAgent)?TANA_URL:''};
+const isLink=id=>id in LINKS||id in FIXED;
 const btnName=id=>BTN.find(b=>b[0]===id)[2];
 const slotOf=id=>Object.keys(SLOTS).find(s=>layout.slots[s]===id);
 // そのページの空いている枠。最初の枠が空いていれば、そこを選ぶ
@@ -823,7 +829,7 @@ const packLayout=()=>{const pages=PAGES.map(()=>({})),dock={};for(const s in lay
 const saveLayout=()=>{try{localStorage.setItem('lumi-layout-v1',JSON.stringify(packLayout()));return true}catch(e){return false}};
 const layerOf=s=>isDock(s)?$('slots-dock'):$('slots').querySelector(`.pg[data-pg="${s.split(':')[0]}"]`);
 for(const [k,[x,y]] of Object.entries(SLOTS))layerOf(k).insertAdjacentHTML('beforeend',`<div class="slot${isDock(k)?' dock':''}" data-slot="${k}" style="left:${x};top:${y}"></div>`);
-$('slots-dock').insertAdjacentHTML('beforeend',BTN.map(([id,ic,t])=>`<div class="item" data-id="${id}"><${LINKS[id]?'a role="button" draggable="false"':'button'} class="btn" data-k="${id}"><span class="ic glass">${svg(ic)}</span>${t}</${LINKS[id]?'a':'button'}>${id===ALWAYS?'':`<button class="rm" data-rm="${id}" aria-label="${t}を画面から消す"></button>`}</div>`).join(''));
+$('slots-dock').insertAdjacentHTML('beforeend',BTN.map(([id,ic,t])=>`<div class="item" data-id="${id}"><${isLink(id)?'a role="button" draggable="false"':'button'} class="btn" data-k="${id}"><span class="ic glass">${svg(ic)}</span>${t}</${isLink(id)?'a':'button'}>${id===ALWAYS?'':`<button class="rm" data-rm="${id}" aria-label="${t}を画面から消す"></button>`}</div>`).join(''));
 function placeButtons(){
   const dock=Object.keys(layout.slots).filter(isDock).sort();
   $('tabs').classList.toggle('empty',!dock.length);
@@ -1014,7 +1020,7 @@ document.addEventListener('keydown',e=>{
 });
 markPage();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v80';
+const APP_VER='v81';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
@@ -1023,6 +1029,7 @@ function syncChatTab(){
   }
 }
 syncChatTab();
+for(const id in FIXED)if(FIXED[id])document.querySelector(`.btn[data-k="${id}"]`).href=FIXED[id];
 $('close').onclick=()=>sheet.classList.remove('open');
 
 const W='日月火水木金土';
