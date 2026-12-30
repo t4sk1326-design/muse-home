@@ -783,7 +783,7 @@ function open(k){
   sheet.scrollTop=0;sheet.classList.add('open');
 }
 // ボタンの配置（v68）: 長押しで編集に入り、決まった枠へ動かす。消えるのはボタンだけで、記録は残る。
-// 保存先: lumi-layout-v1（{pages:[{枠:ボタン}], dock:{枠:ボタン}, off:[画面から消したボタン]}）。pages は1ページ目から順に並ぶ（v75から2ページ）。下の欄（dock）は全ページ共通。「完了」を押したときだけ保存する。
+// 保存先: lumi-layout-v1（{pages:[{枠:ボタン}], dock:{枠:ボタン}, off:[画面から消したボタン]}）。pages は1ページ目から順に並ぶ（v75から2ページ）。下の欄（dock）は全ページ共通。編集中は、動かす・消す・戻すたびに保存する（「完了」を押さずに閉じても残る）。「やめる」で編集前に戻す。
 // 枠: b0〜b4=下の欄の上、l0〜l3=左端、r0〜r3=右端、d0〜d4=下の欄（どれも上・左から）
 // コードの中では、ページの枠に「0:b0」のようにページの番号を付けて区別する（保存するときは付けない）
 // 下の欄は、編集中は5つの枠、ふだんは入っているボタンを等間隔に並べる
@@ -818,7 +818,7 @@ function cleanLayout(o){
   }
   return out;
 }
-let layout=cleanLayout(readObj('lumi-layout-v1')),editing=false,layoutBefore='';
+let layout=cleanLayout(readObj('lumi-layout-v1')),editing=false,layoutBefore='',layoutRaw=null;
 const packLayout=()=>{const pages=PAGES.map(()=>({})),dock={};for(const s in layout.slots){if(isDock(s))dock[s]=layout.slots[s];else{const [p,k]=s.split(':');pages[p][k]=layout.slots[s]}}return {pages,dock,off:layout.off}};
 const saveLayout=()=>{try{localStorage.setItem('lumi-layout-v1',JSON.stringify(packLayout()));return true}catch(e){return false}};
 const layerOf=s=>isDock(s)?$('slots-dock'):$('slots').querySelector(`.pg[data-pg="${s.split(':')[0]}"]`);
@@ -834,12 +834,13 @@ function placeButtons(){
     el.style.left=isDock(s)&&!editing?dockX(dock.indexOf(s),dock.length):SLOTS[s][0];el.style.top=SLOTS[s][1];
   });
   $('tray').innerHTML=layout.off.map(id=>`<button data-add="${id}" aria-label="${btnName(id)}を画面に戻す"><i>${svg(BTN.find(b=>b[0]===id)[1])}</i>${btnName(id)}</button>`).join('');
-  $('tray').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const id=b.dataset.add;layout.off=layout.off.filter(x=>x!==id);layout.slots[freeSlot(id,layout.slots,page)]=id;placeButtons()});
+  $('tray').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const id=b.dataset.add;layout.off=layout.off.filter(x=>x!==id);layout.slots[freeSlot(id,layout.slots,page)]=id;saveLayout();placeButtons()});
   $('edit-msg').textContent=layout.off.length?'「+」で画面に戻せるよ。記録は残ってる。':'指で好きな枠へ。上のページ名に重ねると、そのページへ移せるよ。';
 }
 function startEdit(){
   if(editing)return;
   editing=true;layoutBefore=JSON.stringify(packLayout());
+  try{layoutRaw=localStorage.getItem('lumi-layout-v1')}catch(e){}
   sheet.classList.remove('open');$('phone').classList.add('editing');placeButtons();
 }
 function endEdit(){editing=false;$('phone').classList.remove('editing');placeButtons()}
@@ -850,8 +851,12 @@ function moveTo(id,to){
   if(other)layout.slots[from]=other;else delete layout.slots[from];
 }
 $('edit-done').onclick=()=>{const ok=saveLayout();endEdit();showLine(ok?'この並びで覚えたよ':'並びを保存できなかった。もう一度ためしてみて')};
-$('edit-cancel').onclick=()=>{layout=cleanLayout(JSON.parse(layoutBefore));endEdit()};
-$('slots').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const id=b.dataset.rm,s=slotOf(id);if(!editing||!s||b.parentNode.dataset.moved)return;delete layout.slots[s];layout.off.push(id);placeButtons()});
+$('edit-cancel').onclick=()=>{
+  layout=cleanLayout(JSON.parse(layoutBefore));
+  try{if(layoutRaw===null)localStorage.removeItem('lumi-layout-v1');else localStorage.setItem('lumi-layout-v1',layoutRaw)}catch(e){}
+  endEdit();
+};
+$('slots').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const id=b.dataset.rm,s=slotOf(id);if(!editing||!s||b.parentNode.dataset.moved)return;delete layout.slots[s];layout.off.push(id);saveLayout();placeButtons()});
 $('slots').ondragstart=$('slots').oncontextmenu=e=>e.preventDefault();
 let press=null; // 押している指（1本だけ追う）
 function hotSlot(el){
@@ -876,6 +881,7 @@ function endPress(drop){
     if(s)moveTo(id,s);else full=!slotOf(id).startsWith(to+':');
     if(!full&&to!==page)setTimeout(turnTo,0,to);
   }
+  if(hot||tab)saveLayout();
   placeButtons();
   if(full)$('edit-msg').textContent='そのページは、もういっぱいだよ。';
 }
@@ -910,6 +916,10 @@ $('slots').querySelectorAll('.btn').forEach(b=>{
   b.onclick=e=>{if(editing)e.preventDefault();else if(!b.getAttribute('href'))open(b.dataset.k)};
 });
 placeButtons();taskBadge();
+// 更新でボタンが増えたら、入った枠をそのまま保存する。ほかのボタンは動かさない
+{const o=readObj('lumi-layout-v1');if(Array.isArray(o.pages)){const had=JSON.stringify(o);if(BTN.some(([id])=>!had.includes(`"${id}"`)))saveLayout()}}
+// 空き容量が減ったときに、スマホが記録（タスク・収支・配置など）を自動で消さないよう頼む
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 
 // ページの切り替え（v75）: 左右のスワイプで、画面が立方体の外側の面のように回る。下の欄は回さない。
 // 2ページなので、どちらへ回しても、もう1つのページに着く。
@@ -1004,7 +1014,7 @@ document.addEventListener('keydown',e=>{
 });
 markPage();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v79';
+const APP_VER='v80';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
