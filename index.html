@@ -23,6 +23,19 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
    ステータスバーと操作バーの分まで含んだ高さになり、下の欄が切れる（v70） */
 @media(max-width:499px){.phone{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none}}
 @media(min-width:500px){.phone{border-radius:44px;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 10px #111}}
+/* ページ（v75）: .face が立方体の1面。回している間だけ JS が transform を付ける */
+.face{position:absolute;inset:0;z-index:1;isolation:isolate;overflow:hidden;background:#1d2430}
+.face,.pg{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face.away,.pg.away{visibility:hidden}
+.face,.face *,.slots .item,.slots .item *{touch-action:none}
+.shade{position:absolute;inset:0;z-index:9;background:#05070d;opacity:0;pointer-events:none}
+.phone.turning{background:#0b0e16}
+/* 回している間は、すりガラスのぼかしを止めて軽くする */
+.turning .face .glass,.turning .pg .glass{backdrop-filter:none;-webkit-backdrop-filter:none}
+.dots{position:absolute;z-index:4;left:50%;bottom:0;translate:-50% 0;display:flex;height:2.6cqh}
+.dots button{width:30px;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+.dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.5);box-shadow:0 0 3px rgba(10,14,24,.7);transition:width .2s,background .2s}
+.dots [aria-current=true] i{width:16px;background:#fff}
 /* room */
 .room{position:absolute;inset:0;overflow:hidden;background:#1d2430}
 .room::before{content:"";position:absolute;inset:-6px;background:url(sky.webp) 50% 50%/cover no-repeat;filter:blur(.4px) brightness(.9)}
@@ -60,6 +73,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .bk-msg:empty{display:none}
 /* frame motion v66 */
 .chara{left:0;bottom:0;transform:none;width:100%;height:100%;z-index:0}
+/* 2ページ目（プライベート）の絵 home.webp: 背景ごとの1枚絵。1ページ目のコマと同じ9:16、同じ範囲に描くので、
+   差し替える絵も目の位置と大きさを待機のコマに合わせておく */
+.chara .home-art{position:absolute;left:-8px;top:-2px;width:calc(100% + 16px);height:calc(100% + 4px);max-width:none;object-fit:cover;filter:none;-webkit-mask-image:none;mask-image:none}
 /* 画面いっぱいのボタンなので、ブラウザ標準のタップ表示（全体が水色に光る）を消す */
 .chara,.bubble{-webkit-tap-highlight-color:transparent}
 /* 横揺れ（±5px）で端に後ろの背景が見えないよう、ひと回り大きく描く */
@@ -85,6 +101,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .slot,.item{position:absolute;width:18.8cqw;height:calc(var(--s) + 17px)}
 .slot{display:none}
 .slot::before{content:"";position:absolute;left:50%;top:0;width:var(--s);height:var(--s);translate:-50% 0;border-radius:30%;border:2px dashed rgba(255,255,255,.75);background:rgba(20,28,44,.28)}
+.slots.lift{z-index:7}
+.pgtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-top:8px;border-radius:14px;background:rgba(31,58,58,.07)}
+.pgtabs button{min-height:44px;border-radius:11px;font-size:13px;font-weight:700;color:var(--soft)}
+.pgtabs [aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 5px rgba(31,58,58,.2)}
+.pgtabs .hot{background:rgba(88,201,222,.6);color:var(--ink)}
 .slot.hot::before{border:3px solid #fff;background:rgba(88,201,222,.6)}
 .item{pointer-events:auto;transition:left .2s,top .2s,transform .2s}
 .item[hidden]{display:none}
@@ -243,25 +264,30 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <!-- アイコンの線の色。display:none にすると色が消える -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ico-deep" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="21" y2="22"><stop stop-color="#007fae"/><stop offset=".5" stop-color="#3f5fe0"/><stop offset="1" stop-color="#9a35d8"/></linearGradient><linearGradient id="ico-pale" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="21" y2="22"><stop stop-color="#b4fbff"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#f3c8ff"/></linearGradient></defs></svg>
 <main class="phone m-sway" id="phone">
-  <div class="room" aria-hidden="true">
-  </div>
-
-  <button class="chara" id="chara" aria-label="アカリに話しかける">
-    <canvas id="motion-canvas" aria-hidden="true"></canvas>
-    <span class="mv-f static-fallback"><span class="mv-b"><img src="lumi.webp" alt="アカリ"><img class="blink" id="blink" src="lumi-blink.webp" alt=""></span></span>
-  </button>
-  <div class="motion-loading" id="motion-loading">動きを読み込み中 0/312</div>
-
-  <section class="clock glass" aria-label="時計">
-    <div class="time"><span id="hm">--:--</span><small id="sec">--</small></div>
-    <div class="date" id="date"></div>
+  <section class="face" data-pg="0" aria-label="お仕事中">
+    <div class="room" aria-hidden="true"></div>
+    <button class="chara" id="chara" aria-label="アカリに話しかける">
+      <canvas id="motion-canvas" aria-hidden="true"></canvas>
+      <span class="mv-f static-fallback"><span class="mv-b"><img src="lumi.webp" alt="アカリ"><img class="blink" id="blink" src="lumi-blink.webp" alt=""></span></span>
+    </button>
+    <div class="motion-loading" id="motion-loading">動きを読み込み中 0/312</div>
+    <div class="clock glass" aria-label="時計"><div class="time"><span class="hm">--:--</span><small class="sec">--</small></div><div class="date"></div></div>
+    <button class="bubble">おかえり</button>
+    <div class="shade"></div>
+  </section>
+  <section class="face away" data-pg="1" aria-label="プライベート">
+    <button class="chara" id="chara-home" aria-label="アカリに話しかける">
+      <img class="home-art" id="home-art" src="home.webp" alt="部屋でくつろぐアカリ" draggable="false">
+    </button>
+    <div class="clock glass" aria-label="時計"><div class="time"><span class="hm">--:--</span><small class="sec">--</small></div><div class="date"></div></div>
+    <button class="bubble">のんびりしよう</button>
+    <div class="shade"></div>
   </section>
 
-  <button class="bubble" id="bubble">おかえり</button>
-
   <div class="tabs glass" id="tabs" aria-hidden="true"></div>
-  <nav class="slots" id="slots" aria-label="ボタン"></nav>
-  <section class="edit-top" id="edit-top"><div class="edit-head"><strong>ボタンの配置</strong><button id="edit-cancel">やめる</button><button class="main" id="edit-done">完了</button></div><p id="edit-msg" role="status"></p><div class="tray" id="tray"></div></section>
+  <nav id="slots" aria-label="ボタン"><div class="slots pg" data-pg="0"></div><div class="slots pg away" data-pg="1"></div><div class="slots" id="slots-dock"></div></nav>
+  <div class="dots" id="dots" role="group" aria-label="ページ"></div>
+  <section class="edit-top" id="edit-top"><div class="edit-head"><strong>ボタンの配置</strong><button id="edit-cancel">やめる</button><button class="main" id="edit-done">完了</button></div><div class="pgtabs" id="pgtabs" role="group" aria-label="ページ"></div><p id="edit-msg" role="status"></p><div class="tray" id="tray"></div></section>
 
   <section class="sheet glass" id="sheet" aria-live="polite">
     <div class="grab"></div><button class="close" id="close" aria-label="閉じる">×</button>
@@ -749,12 +775,17 @@ function open(k){
   sheet.scrollTop=0;sheet.classList.add('open');
 }
 // ボタンの配置（v68）: 長押しで編集に入り、決まった枠へ動かす。消えるのはボタンだけで、記録は残る。
-// 保存先: lumi-layout-v1（{pages:[{枠:ボタン}], dock:{枠:ボタン}, off:[画面から消したボタン]}）。今は1ページだけ。下の欄（dock）は全ページ共通。「完了」を押したときだけ保存する。
+// 保存先: lumi-layout-v1（{pages:[{枠:ボタン}], dock:{枠:ボタン}, off:[画面から消したボタン]}）。pages は1ページ目から順に並ぶ（v75から2ページ）。下の欄（dock）は全ページ共通。「完了」を押したときだけ保存する。
 // 枠: b0〜b4=下の欄の上、l0〜l3=左端、r0〜r3=右端、d0〜d4=下の欄（どれも上・左から）
+// コードの中では、ページの枠に「0:b0」のようにページの番号を付けて区別する（保存するときは付けない）
 // 下の欄は、編集中は5つの枠、ふだんは入っているボタンを等間隔に並べる
+const PAGES=['お仕事中','プライベート'];
+let page=0,turning=false; // 今のページと、回している途中かどうか
 const SLOTS={};
-for(let i=0;i<5;i++)SLOTS['b'+i]=[`${3+18.8*i}cqw`,'calc(96.2cqh - var(--dock) - var(--s) - 17px)'];
-for(let i=0;i<4;i++){SLOTS['l'+i]=['2cqw',`${34+10.4*i}cqh`];SLOTS['r'+i]=['79.2cqw',`${34+10.4*i}cqh`]}
+PAGES.forEach((_,p)=>{
+  for(let i=0;i<5;i++)SLOTS[p+':b'+i]=[`${3+18.8*i}cqw`,'calc(96.2cqh - var(--dock) - var(--s) - 17px)'];
+  for(let i=0;i<4;i++){SLOTS[p+':l'+i]=['2cqw',`${34+10.4*i}cqh`];SLOTS[p+':r'+i]=['79.2cqw',`${34+10.4*i}cqh`]}
+});
 const DOCK_Y='calc(97.4cqh - var(--dock))',dockX=(i,n)=>`${6.5+87/n*(i+.5)-8.7}cqw`,isDock=s=>s[0]==='d';
 for(let i=0;i<5;i++)SLOTS['d'+i]=[dockX(i,5),DOCK_Y];
 const ALWAYS='set'; // 消せないボタン
@@ -762,35 +793,41 @@ const ALWAYS='set'; // 消せないボタン
 const LINKS={chat:'lumi-chat-url-v1',research:RESEARCH_KEY};
 const btnName=id=>BTN.find(b=>b[0]===id)[2];
 const slotOf=id=>Object.keys(SLOTS).find(s=>layout.slots[s]===id);
-// 最初の枠が空いていればそこ、なければ空いている枠
-const freeSlot=(id,slots)=>[BTN.find(b=>b[0]===id)[3],...Object.keys(SLOTS)].find(s=>!slots[s]);
+// そのページの空いている枠。最初の枠が空いていれば、そこを選ぶ
+const pageSlot=(id,slots,p)=>[p+':'+BTN.find(b=>b[0]===id)[3],...Object.keys(SLOTS).filter(s=>s.startsWith(p+':'))].find(s=>SLOTS[s]&&!slots[s]);
+// 最初の枠（下の欄か p ページ）→ p ページの空き → どこかの空き、の順に選ぶ
+const freeSlot=(id,slots,p)=>{const d=BTN.find(b=>b[0]===id)[3];return isDock(d)&&!slots[d]?d:pageSlot(id,slots,p)||Object.keys(SLOTS).find(s=>!slots[s])};
 // 壊れた値・重複・知らないボタンを除く。どこにも無いボタンは空いている枠へ
 function cleanLayout(o){
-  const src={...(o&&Array.isArray(o.pages)&&o.pages[0]),...(o&&o.dock)},off=o&&Array.isArray(o.off)?o.off:[],out={slots:{},off:[]},used=new Set();
+  const src={...(o&&o.dock)};
+  if(o&&Array.isArray(o.pages))o.pages.forEach((g,p)=>{for(const k in g)src[p+':'+k]=g[k]});
+  const off=o&&Array.isArray(o.off)?o.off:[],out={slots:{},off:[]},used=new Set();
   for(const s in SLOTS){const id=src[s];if(BTN.some(b=>b[0]===id)&&!used.has(id)){out.slots[s]=id;used.add(id)}}
   for(const [id] of BTN){
     if(used.has(id))continue;
     if(id!==ALWAYS&&off.includes(id)){out.off.push(id);continue}
-    const s=freeSlot(id,out.slots);if(s)out.slots[s]=id;
+    const s=freeSlot(id,out.slots,0);if(s)out.slots[s]=id;
   }
   return out;
 }
 let layout=cleanLayout(readObj('lumi-layout-v1')),editing=false,layoutBefore='';
-const packLayout=()=>{const page={},dock={};for(const s in layout.slots)(isDock(s)?dock:page)[s]=layout.slots[s];return {pages:[page],dock,off:layout.off}};
+const packLayout=()=>{const pages=PAGES.map(()=>({})),dock={};for(const s in layout.slots){if(isDock(s))dock[s]=layout.slots[s];else{const [p,k]=s.split(':');pages[p][k]=layout.slots[s]}}return {pages,dock,off:layout.off}};
 const saveLayout=()=>{try{localStorage.setItem('lumi-layout-v1',JSON.stringify(packLayout()));return true}catch(e){return false}};
-$('slots').innerHTML=Object.entries(SLOTS).map(([k,[x,y]])=>`<div class="slot${isDock(k)?' dock':''}" data-slot="${k}" style="left:${x};top:${y}"></div>`).join('')+
-  BTN.map(([id,ic,t])=>`<div class="item" data-id="${id}"><${LINKS[id]?'a role="button" draggable="false"':'button'} class="btn" data-k="${id}"><span class="ic glass">${svg(ic)}</span>${t}</${LINKS[id]?'a':'button'}>${id===ALWAYS?'':`<button class="rm" data-rm="${id}" aria-label="${t}を画面から消す"></button>`}</div>`).join('');
+const layerOf=s=>isDock(s)?$('slots-dock'):$('slots').querySelector(`.pg[data-pg="${s.split(':')[0]}"]`);
+for(const [k,[x,y]] of Object.entries(SLOTS))layerOf(k).insertAdjacentHTML('beforeend',`<div class="slot${isDock(k)?' dock':''}" data-slot="${k}" style="left:${x};top:${y}"></div>`);
+$('slots-dock').insertAdjacentHTML('beforeend',BTN.map(([id,ic,t])=>`<div class="item" data-id="${id}"><${LINKS[id]?'a role="button" draggable="false"':'button'} class="btn" data-k="${id}"><span class="ic glass">${svg(ic)}</span>${t}</${LINKS[id]?'a':'button'}>${id===ALWAYS?'':`<button class="rm" data-rm="${id}" aria-label="${t}を画面から消す"></button>`}</div>`).join(''));
 function placeButtons(){
   const dock=Object.keys(layout.slots).filter(isDock).sort();
   $('tabs').classList.toggle('empty',!dock.length);
   $('slots').querySelectorAll('.item').forEach(el=>{
     const s=slotOf(el.dataset.id);el.hidden=!s;if(!s)return;
+    if(el.parentNode!==layerOf(s))layerOf(s).append(el);
     el.classList.toggle('dock',isDock(s));
     el.style.left=isDock(s)&&!editing?dockX(dock.indexOf(s),dock.length):SLOTS[s][0];el.style.top=SLOTS[s][1];
   });
   $('tray').innerHTML=layout.off.map(id=>`<button data-add="${id}" aria-label="${btnName(id)}を画面に戻す"><i>${svg(BTN.find(b=>b[0]===id)[1])}</i>${btnName(id)}</button>`).join('');
-  $('tray').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const id=b.dataset.add;layout.off=layout.off.filter(x=>x!==id);layout.slots[freeSlot(id,layout.slots)]=id;placeButtons()});
-  $('edit-msg').textContent=layout.off.length?'「+」で画面に戻せるよ。記録は残ってる。':'指で好きな枠へ。「−」で画面から消せるよ。';
+  $('tray').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const id=b.dataset.add;layout.off=layout.off.filter(x=>x!==id);layout.slots[freeSlot(id,layout.slots,page)]=id;placeButtons()});
+  $('edit-msg').textContent=layout.off.length?'「+」で画面に戻せるよ。記録は残ってる。':'指で好きな枠へ。上のページ名に重ねると、そのページへ移せるよ。';
 }
 function startEdit(){
   if(editing)return;
@@ -812,24 +849,34 @@ let press=null; // 押している指（1本だけ追う）
 function hotSlot(el){
   const mid=(q,e)=>[q.left+q.width/2,q.top+(e.classList.contains('dock')?q.height/2:q.height*.38)];
   const r=el.getBoundingClientRect(),[x,y]=mid(r,el);let best=null,bd=r.width*1.3;
-  $('slots').querySelectorAll('.slot').forEach(s=>{const [a,b]=mid(s.getBoundingClientRect(),s),d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best=s}});
+  $('slots').querySelectorAll('.slot').forEach(s=>{if(!isDock(s.dataset.slot)&&!s.dataset.slot.startsWith(page+':'))return;const [a,b]=mid(s.getBoundingClientRect(),s),d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best=s}});
   return best;
 }
+// 指が、編集欄のページ名の上にあるか
+function hotTab(p){return [...$('pgtabs').children].find(b=>{const r=b.getBoundingClientRect();return p.lx>=r.left&&p.lx<=r.right&&p.ly>=r.top&&p.ly<=r.bottom})}
 function endPress(drop){
   const p=press;if(!p)return;press=null;clearTimeout(p.timer);
   if(!p.drag)return;
-  const hot=drop&&hotSlot(p.item);
-  $('slots').querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));
+  const tab=drop&&hotTab(p),hot=drop&&!tab&&hotSlot(p.item),id=p.item.dataset.id;
+  $('phone').querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));
+  $('slots').querySelectorAll('.lift').forEach(x=>x.classList.remove('lift'));
   p.item.classList.remove('drag');p.item.style.transform='';
-  if(hot)moveTo(p.item.dataset.id,hot.dataset.slot);
+  let full=false;
+  if(hot)moveTo(id,hot.dataset.slot);
+  else if(tab){
+    const to=+tab.dataset.pgtab,s=slotOf(id).startsWith(to+':')?'':pageSlot(id,layout.slots,to);
+    if(s)moveTo(id,s);else full=!slotOf(id).startsWith(to+':');
+    if(!full&&to!==page)setTimeout(turnTo,0,to);
+  }
   placeButtons();
+  if(full)$('edit-msg').textContent='そのページは、もういっぱいだよ。';
 }
 $('slots').querySelectorAll('.btn').forEach(b=>{
   const item=b.parentNode;
-  const grab=()=>{press.drag=true;item.dataset.moved=1;item.classList.add('drag')};
+  const grab=()=>{press.drag=true;item.dataset.moved=1;item.classList.add('drag');item.parentNode.classList.add('lift')};
   // 「−」の上から動かし始めてもよい
   item.onpointerdown=e=>{
-    if(press||e.button)return;
+    if(press||e.button||turning)return;
     item.dataset.moved='';
     press={id:e.pointerId,x:e.clientX,y:e.clientY,item,drag:false};
     if(e.pointerType==='mouse')try{e.target.closest('.btn,.rm').setPointerCapture(e.pointerId)}catch(_){}
@@ -844,7 +891,9 @@ $('slots').querySelectorAll('.btn').forEach(b=>{
     const dx=e.clientX-press.x,dy=e.clientY-press.y,far=Math.hypot(dx,dy)>(editing?6:12);
     if(!press.drag){if(!far)return;if(!editing){clearTimeout(press.timer);return}grab()}
     item.style.transform=`translate(${dx}px,${dy}px)`;
-    const h=hotSlot(item);
+    press.lx=e.clientX;press.ly=e.clientY;
+    const t=hotTab(press),h=t?null:hotSlot(item);
+    [...$('pgtabs').children].forEach(x=>x.classList.toggle('hot',x===t));
     $('slots').querySelectorAll('.slot').forEach(s=>s.classList.toggle('hot',s===h));
   };
   item.onpointerup=e=>{if(press&&press.id===e.pointerId)endPress(true)};
@@ -853,8 +902,101 @@ $('slots').querySelectorAll('.btn').forEach(b=>{
   b.onclick=e=>{if(editing)e.preventDefault();else if(!b.getAttribute('href'))open(b.dataset.k)};
 });
 placeButtons();taskBadge();
+
+// ページの切り替え（v75）: 左右のスワイプで、画面が立方体の外側の面のように回る。下の欄は回さない。
+// 2ページなので、どちらへ回しても、もう1つのページに着く。
+// pos は回した量（-1〜1、正は次のページへ）。指を離したら、近いほうの面まで回して止める
+const faceEls=[...document.querySelectorAll('.face')],pgEls=[...document.querySelectorAll('.pg')];
+let pos=0,swipe=null,settleId=0,sideShown=-1;
+$('dots').innerHTML=PAGES.map((n,p)=>`<button data-dot="${p}" aria-label="${n}のページ"><i></i></button>`).join('');
+$('pgtabs').innerHTML=PAGES.map((n,p)=>`<button data-pgtab="${p}">${n}</button>`).join('');
+function markPage(){
+  $('dots').querySelectorAll('[data-dot]').forEach(b=>b.setAttribute('aria-current',+b.dataset.dot===page));
+  $('pgtabs').querySelectorAll('[data-pgtab]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pgtab===page));
+}
+const sidePage=dir=>(page+dir+PAGES.length)%PAGES.length;
+function paintTurn(){
+  const W=$('phone').clientWidth,dir=pos<0?-1:1,side=sidePage(dir);
+  // 手前に来る角が画面の奥行き0に留まるよう、立方体を引く（角が画面からはみ出さない）
+  const back=-W*Math.SQRT1_2*Math.cos((Math.abs(pos)*90-45)*Math.PI/180);
+  faceEls.forEach((f,p)=>{
+    const on=p===page||(turning&&p===side),a=p===page?-90*pos:90*(dir-pos);
+    for(const el of [f,pgEls[p]]){
+      el.classList.toggle('away',!on);
+      el.style.transform=on&&turning?`perspective(${2.6*W}px) translateZ(${back}px) rotateY(${a}deg) translateZ(${W/2}px)`:'';
+    }
+    const k=on&&turning?Math.abs(a)/90:0;
+    f.querySelector('.shade').style.opacity=k*.6;pgEls[p].style.opacity=1-k*.5;
+  });
+}
+function beginTurn(){
+  cancelAnimationFrame(settleId);
+  if(!turning){turning=true;sideShown=-1;$('phone').classList.add('turning')}
+}
+function movePos(v){
+  pos=Math.max(-1,Math.min(1,v));
+  // 見えてくる面の言葉を、先に替えておく
+  const side=sidePage(pos<0?-1:1);
+  if(pos&&sideShown!==side){sideShown=side;arriveLine(side)}
+  paintTurn();
+}
+function settle(to){
+  const from=pos,t0=performance.now(),ms=matchMedia('(prefers-reduced-motion:reduce)').matches?0:180+260*Math.abs(to-from);
+  cancelAnimationFrame(settleId);
+  const step=now=>{
+    const k=ms?Math.min(1,Math.max(0,(now-t0)/ms)):1;
+    if(k<1){movePos(from+(to-from)*(1-(1-k)**3));settleId=requestAnimationFrame(step);return}
+    if(to){page=sidePage(to);armSay()}
+    pos=0;turning=false;$('phone').classList.remove('turning');paintTurn();markPage();
+  };
+  settleId=requestAnimationFrame(step);
+}
+function turnTo(p){if(p===page||turning)return;beginTurn();settle(p>page?1:-1)}
+$('dots').onclick=e=>{const b=e.target.closest('[data-dot]');if(b)turnTo(+b.dataset.dot)};
+$('pgtabs').onclick=e=>{const b=e.target.closest('[data-pgtab]');if(b)turnTo(+b.dataset.pgtab)};
+// スワイプ: 横に10px動いたら回し始める。先に縦へ動いた指、シート、編集中のボタンは対象にしない
+let eatClick=false;
+$('phone').addEventListener('pointerdown',e=>{
+  eatClick=false;
+  if(swipe||e.button||sheet.classList.contains('open')||e.target.closest('.sheet,.edit-top')||(editing&&e.target.closest('.item')))return;
+  swipe={id:e.pointerId,x:e.clientX,y:e.clientY,on:false,trail:[]};
+});
+$('phone').addEventListener('pointermove',e=>{
+  const w=swipe;if(!w||w.id!==e.pointerId)return;
+  if(press&&press.drag){swipe=null;return} // 長押しで配置の編集に入った
+  const dx=e.clientX-w.x,dy=e.clientY-w.y;
+  if(!w.on){
+    if(Math.hypot(dx,dy)<10)return;
+    if(Math.abs(dy)>=Math.abs(dx)){swipe=null;return}
+    if(press)clearTimeout(press.timer);
+    beginTurn();w.on=true;w.x=e.clientX;w.base=pos;
+    try{$('phone').setPointerCapture(e.pointerId)}catch(_){}
+    return;
+  }
+  w.trail.push([e.timeStamp,e.clientX]);
+  while(w.trail.length>2&&e.timeStamp-w.trail[0][0]>100)w.trail.shift();
+  movePos(w.base-dx/$('phone').clientWidth);
+});
+function endSwipe(e){
+  const w=swipe;if(!w||w.id!==e.pointerId)return;swipe=null;
+  if(!w.on)return;
+  eatClick=true;setTimeout(()=>{eatClick=false},80);
+  const a=w.trail[0],b=w.trail[w.trail.length-1],stale=!b||e.timeStamp-b[0]>120;
+  const v=stale||b[0]===a[0]?0:(a[1]-b[1])/(b[0]-a[0]); // px/ミリ秒、正は次のページへ
+  const dir=Math.sign(pos),go=e.type==='pointerup'&&dir&&(Math.abs(v)>.3?Math.sign(v)===dir:Math.abs(pos)>.25);
+  settle(go?dir:0);
+}
+$('phone').addEventListener('pointerup',endSwipe);
+$('phone').addEventListener('pointercancel',endSwipe);
+// 回したあとに、指の下のボタンやアカリが反応しないようにする
+$('phone').addEventListener('click',e=>{if(eatClick){eatClick=false;e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener('keydown',e=>{
+  if(!/^Arrow(Left|Right)$/.test(e.key)||sheet.classList.contains('open')||turning)return;
+  beginTurn();settle(e.key==='ArrowRight'?1:-1);
+});
+markPage();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v74';
+const APP_VER='v75';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
@@ -866,11 +1008,12 @@ syncChatTab();
 $('close').onclick=()=>sheet.classList.remove('open');
 
 const W='日月火水木金土';
+const each=(q,t)=>document.querySelectorAll(q).forEach(e=>{e.textContent=t});
 function tick(){
   const d=new Date(),p=n=>String(n).padStart(2,'0');
-  $('hm').textContent=`${p(d.getHours())}:${p(d.getMinutes())}`;
-  $('sec').textContent=p(d.getSeconds());
-  $('date').textContent=`${d.getMonth()+1}月${d.getDate()}日（${W[d.getDay()]}）`;
+  each('.hm',`${p(d.getHours())}:${p(d.getMinutes())}`);
+  each('.sec',p(d.getSeconds()));
+  each('.clock .date',`${d.getMonth()+1}月${d.getDate()}日（${W[d.getDay()]}）`);
 }
 tick();setInterval(tick,1000);
 
@@ -885,6 +1028,15 @@ const TIME_LINES={
   night:['今日もおつかれさま','夜は静かでいいね。好きなことをしよう','あとは、のんびりでいいよ'],
   late:['{h}時だね。きりのいいところで、休もうか','静かな時間だね。わたしも起きてるよ','遅くまでおつかれさま。温かいものでも飲もう']
 };
+// 2ページ目（プライベート）の言葉。タスクの話はしない
+const HOME_LINES=['何して過ごそうか。何もしない、でもいいよ','この窓、星がよく見えるんだ','灯り、少し落としてあるよ','音楽、小さくかけておこうか','今日のことは、いったん置いておこう','……ちょっとだけ、力が抜けてるかも'];
+const HOME_TIME={
+  morning:['まだ少し眠いね。ゆっくりでいいよ'],day:['ひと休みだね。飲みもの、いれたよ'],
+  evening:['おつかれさま。飲みもの、いれたよ'],night:['今日はもう、のんびりしよう','夜はこの部屋がいちばん落ち着く'],late:['静かだね。眠くなったら、そのまま休んでいいよ']
+};
+// 回して着いたときの言葉
+const ARRIVE=[['じゃあ、ひとつずつ、ね','おかえり。ノイズは消しておく','ちゃんと見てるよ。気になるものから、ね'],
+  ['おかえり。ここでは、のんびりでいいよ','……来たんだ。隣、空いてるよ','おつかれさま。何もしなくていいよ']];
 const HELLO={morning:'おはよう。今日もひとつずつ、ね',day:'おかえり。いいところに来たね',evening:'おかえり。少し座ろうか',night:'おかえり。今日もおつかれさま',late:'おかえり。{h}時だね。静かにしておくよ'};
 function contextLines(){
   const d=nowD(),h=d.getHours(),md=(d.getMonth()+1)+'/'+d.getDate(),out=TIME_LINES[band(h)].map(t=>t.replace('{h}',h));
@@ -898,19 +1050,28 @@ function contextLines(){
   if(md==='1/1')out.push('あけましておめでとう。今年もひとつずつ、ね');
   return out;
 }
-let recent=[],sayTimer=0,fadeTimer=0;
+let recent=[],sayTimer=0,fadeTimer=0,flushLine=null;
+const bubbles=[...document.querySelectorAll('.bubble')];
+function arriveLine(p){
+  if(flushLine)flushLine();
+  // 全部出たばかりなら、直前の1つだけ避ける
+  const all=ARRIVE[p].concat(p?HOME_TIME[band(nowD().getHours())]:[]),fresh=all.filter(t=>!recent.includes(t)),c=fresh.length?fresh:all.filter(t=>t!==recent[0]),t=c[Math.floor(Math.random()*c.length)];
+  recent=[t].concat(recent).slice(0,5);bubbles[p].textContent=t;
+}
 function showLine(t){
+  if(flushLine)flushLine();
   recent=[t].concat(recent.filter(x=>x!==t)).slice(0,5);
-  const b=$('bubble');b.classList.add('fade');
+  const b=bubbles[page];b.classList.add('fade');
   clearTimeout(fadeTimer);
-  fadeTimer=setTimeout(()=>{b.textContent=t;b.classList.remove('fade')},300);
+  flushLine=()=>{clearTimeout(fadeTimer);flushLine=null;b.textContent=t;b.classList.remove('fade')};
+  fadeTimer=setTimeout(flushLine,300);
   armSay();
 }
 // 出た直後の言葉は選ばない。候補が全部出たばかりなら、直前の1つだけ避ける
 function pickLine(){
-  const r=Math.random(),own=sayConf.own;
-  const pool=own.length&&r<.3?own:r<.7?contextLines():LINES;
-  const all=LINES.concat(own,contextLines());
+  const r=Math.random(),own=sayConf.own,base=page?HOME_LINES:LINES,ctx=page?HOME_TIME[band(nowD().getHours())]:contextLines();
+  const pool=own.length&&r<.3?own:r<.7?ctx:base;
+  const all=base.concat(own,ctx);
   const c=[pool.filter(t=>!recent.includes(t)),all.filter(t=>!recent.includes(t)),all.filter(t=>t!==recent[0])].find(a=>a.length);
   return c[Math.floor(Math.random()*c.length)];
 }
@@ -930,7 +1091,7 @@ function greet(){
     showLine(backupAge()===null?'記録はこのスマホの中だけ。時間があるときに、設定から保存しておこうか':'記録の保存、しばらく空いてるね。時間があるときに、設定からどうぞ');
   }else showLine(HELLO[band(d.getHours())].replace('{h}',d.getHours()));
 }
-$('bubble').onclick=say;
+bubbles.forEach(b=>{b.onclick=say});
 greet();
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{
@@ -940,6 +1101,7 @@ document.addEventListener('visibilitychange',()=>{
 
 const ch=$('chara');
 ch.onclick=()=>{const c=specialTurn();if(c)startSpecial(c);else{say();playTapReaction()}};
+$('chara-home').onclick=say;
 
 // まばたき: 目を閉じた差分（lumi-blink.webp、目の部分だけ）を一瞬重ねる
 function blinkOnce(){const e=$('blink');e.classList.add('on');setTimeout(()=>e.classList.remove('on'),120)}
@@ -973,7 +1135,7 @@ function drawMotion(bmp){
 }
 async function motionLoop(now){
   requestAnimationFrame(motionLoop);
-  if(document.hidden)return;
+  if(document.hidden||(page!==0&&!turning))return; // 2ページ目にいる間は描かない
   const clip=motionMode,total=MOTION_CLIPS[clip].n;
   let idx=Math.floor((now-motionStart)/1000*24);
   if(clip==='idle'){
@@ -1012,7 +1174,7 @@ function specialTurn(){
 function startSpecial(c){
   motionMode=c;motionPlaying=true;motionStart=performance.now();
   specialLeft=specialGap();nextSpecial=c==='shy'?'poke':'shy';
-  setTimeout(()=>showLine(SPECIALS[c].line),SPECIALS[c].at);
+  setTimeout(()=>{if(page===0)showLine(SPECIALS[c].line)},SPECIALS[c].at);
 }
 // 眠い: 22時〜4時の間、1時間に1回（22時台〜3時台のそれぞれ1回）。開いたときと、開いたまま次の時間になったときに出す。
 // シートの操作中・配置の編集中・他の動きの間は、終わるまで待つ。コマは必要になったときに、待機の後から読み込む
@@ -1020,7 +1182,7 @@ function startSpecial(c){
 const sleepyLine=h=>h>=22?'……ふぁ。ちょっと眠くなってきた':'……ふぁ。まだ起きてるの？';
 const sleepySlot=d=>{const h=d.getHours();return h>=22||h<4?dstr(d)+' '+h:''};
 let sleepyWanted='',sleepyLoad=null,sleepyFailed='',idleLast=0;
-const sleepyBusy=()=>motionPlaying||editing||sheet.classList.contains('open');
+const sleepyBusy=()=>motionPlaying||editing||page!==0||turning||sheet.classList.contains('open');
 // 待っている間に時間帯が変わったら出さない（次の確認で、その時間帯の分をあらためて待つ）
 const sleepyReady=()=>sleepyWanted&&sleepyWanted===sleepySlot(nowD())&&!sleepyBusy()&&motionFrames.sleepy.length>=MOTION_CLIPS.sleepy.n;
 function loadSleepy(){
@@ -1036,7 +1198,7 @@ function startSleepy(now){
   sleepyDone=slot;
   try{localStorage.setItem('lumi-sleepy-v1',slot)}catch(e){}
   // 口が開くころに言葉が出るようにする（吹き出しの切り替えに0.3秒）
-  setTimeout(()=>showLine(line),1300);
+  setTimeout(()=>{if(page===0)showLine(line)},1300);
 }
 // 読み込みに失敗しても、待機とウィンクはそのまま動く。同じ時間帯には読み込み直さない
 let sleepyDone='';
