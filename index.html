@@ -76,7 +76,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 /* 2ページ目（プライベート）の絵 home.webp: 背景ごとの1枚絵。1ページ目のコマと同じ9:16、同じ範囲に描くので、
    差し替える絵も目の位置と大きさを待機のコマに合わせておく */
 .chara .home-art{position:absolute;left:-8px;top:-2px;width:calc(100% + 16px);height:calc(100% + 4px);max-width:none;object-fit:cover;filter:none;-webkit-mask-image:none;mask-image:none}
-/* 揺れる絵（v76）。描けたら .live が付いて、下の1枚絵の上に重なる */
+/* 揺れる絵（v77）。描けたら .live が付いて、下の1枚絵の上に重なる */
 #home-canvas{display:none}
 .live #home-canvas{display:block}
 /* 画面いっぱいのボタンなので、ブラウザ標準のタップ表示（全体が水色に光る）を消す */
@@ -1000,7 +1000,7 @@ document.addEventListener('keydown',e=>{
 });
 markPage();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v76';
+const APP_VER='v77';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
@@ -1164,11 +1164,12 @@ function playTapReaction(){
   nextTap=nextTap==='tapa'?'tapb':'tapa';
   specialLeft--;
 }
-// 照れとちょん: タップの反応4〜6回ごとに1回、ウィンクの代わりに交互に再生する。コマはウィンクの後から読み込む
+// ちょんと照れ: タップの反応2〜3回ごとに1回、ウィンクの代わりに交互に再生する。開いて最初に出るのはちょん。
+// コマはウィンクの後から、ここに並べた順に読み込む（ちょんが先）
 // at は言葉を出すまでの時間（ミリ秒）。ちょんは指が画面に触れるころ
-const SPECIALS={shy:{line:'……そんなに見ないで',at:300},poke:{line:'……ねえ、見えてる？',at:1700}};
-const specialGap=()=>3+Math.floor(Math.random()*3);
-let specialLeft=specialGap(),nextSpecial=Math.random()<.5?'shy':'poke';
+const SPECIALS={poke:{line:'……ねえ、見えてる？',at:1700},shy:{line:'……そんなに見ないで',at:300}};
+const specialGap=()=>1+Math.floor(Math.random()*2);
+let specialLeft=specialGap(),nextSpecial='poke';
 const clipReady=c=>motionFrames[c].length>=MOTION_CLIPS[c].n;
 // 次に出す動き。まだ読み込めていなければ、もう片方を出す
 function specialTurn(){
@@ -1180,7 +1181,7 @@ function startSpecial(c){
   specialLeft=specialGap();nextSpecial=c==='shy'?'poke':'shy';
   setTimeout(()=>{if(page===0)showLine(SPECIALS[c].line)},SPECIALS[c].at);
 }
-// 2ページ目の揺れ（v76）: 1枚絵 home.webp の人物の範囲（home-mask.png）だけを、WebGL で数pxずつ動かす。
+// 2ページ目の揺れ（v77）: 1枚絵 home.webp の人物の範囲（home-mask.png）だけを、WebGL で数pxずつ動かす。
 // 動いて見えるすき間は、人物のいない部屋 home-room.webp で埋める。目を閉じた絵は home-blink.webp（目の周りだけ、位置は HOME_EYES）。
 // 座標は home.webp の px（1088x1920）。絵を差し替えるときは4枚とも作り直す。描けない端末では、1枚絵のまま動かない
 const HOME_EYES=[328,1000,368,184];
