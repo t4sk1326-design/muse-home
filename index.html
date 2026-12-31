@@ -1022,7 +1022,7 @@ document.addEventListener('keydown',e=>{
 });
 markPage();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v82';
+const APP_VER='v83';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
@@ -1136,7 +1136,7 @@ function blinkOnce(){const e=$('blink');e.classList.add('on');setTimeout(()=>e.c
 
 // フレームモーション v66: WebPコマをcanvasで24fps実時間再生
 // v はコマの版（省略時は66）。1つの動きだけ差し替えるときは、その動きの v を上げる（他の動きは読み直さない）
-const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:119,bundles:6},shy:{n:96,bundles:5},poke:{n:240,bundles:12,v:2}};
+const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:119,bundles:6},shy:{n:96,bundles:5},poke:{n:251,bundles:13,v:3,to:10}};
 const motionFrames={idle:[],tapa:[],tapb:[],sleepy:[],shy:[],poke:[]};
 let motionLoaded=0,motionMode='idle',motionStart=performance.now(),nextTap='tapa',motionPlaying=false;
 const motionCanvas=$('motion-canvas'),motionCtx=motionCanvas.getContext('2d');
@@ -1163,7 +1163,7 @@ function drawMotion(bmp){
 async function motionLoop(now){
   requestAnimationFrame(motionLoop);
   if(document.hidden||(page!==0&&!turning))return; // 2ページ目にいる間は描かない
-  const clip=motionMode,total=MOTION_CLIPS[clip].n;
+  let clip=motionMode;const total=MOTION_CLIPS[clip].n;
   let idx=Math.floor((now-motionStart)/1000*24);
   if(clip==='idle'){
     // 眠い: 待機が1周して最初のコマに戻るところから始める（つなぎ目をそろえる）
@@ -1171,7 +1171,8 @@ async function motionLoop(now){
     const wrapped=idx<=1||idx<idleLast;idleLast=idx;
     if(wrapped&&sleepyReady()){startSleepy(now);return}
   }
-  else if(idx>=total){motionMode='idle';motionPlaying=false;motionStart=now;idx=0}
+  // 終わったら待機へ。to があれば待機のそのコマから続ける（ちょんは目を閉じたまま終わり、待機のまばたきの続きで目を開ける）
+  else if(idx>=total){idx=idleLast=MOTION_CLIPS[clip].to||0;motionMode=clip='idle';motionPlaying=false;motionStart=now-idx/24*1000}
   // 読み込み済み範囲内で最も近いコマを表示
   let use=Math.min(idx,motionFrames[clip].length-1);
   if(use<0)return;
