@@ -1032,7 +1032,7 @@ document.addEventListener('keydown',e=>{
 });
 markPage();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v85';
+const APP_VER='v86';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
@@ -1145,7 +1145,7 @@ function blinkOnce(){const e=$('blink');e.classList.add('on');setTimeout(()=>e.c
 
 // フレームモーション v66: WebPコマをcanvasで24fps実時間再生
 // v はコマの版（省略時は66）。1つの動きだけ差し替えるときは、その動きの v を上げる（他の動きは読み直さない）
-const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:119,bundles:6},shy:{n:96,bundles:5},poke:{n:251,bundles:13,v:3,to:10},draw:{n:194,bundles:10},desk:{n:171,bundles:9,v:70}};
+const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:119,bundles:6},shy:{n:96,bundles:5},poke:{n:251,bundles:13,v:3,to:10},draw:{n:194,bundles:10},desk:{n:239,bundles:12,v:71}};
 const motionFrames={idle:[],tapa:[],tapb:[],sleepy:[],shy:[],poke:[],draw:[],desk:[]};
 let motionLoaded=0,motionMode='idle',motionStart=performance.now(),nextTap='tapa',motionPlaying=false;
 const motionCanvas=$('motion-canvas'),motionCtx=motionCanvas.getContext('2d');
@@ -1216,11 +1216,19 @@ function startSpecial(c){
 }
 // 2・3ページ目の動き（v84）: ふだんは作業していて、着いて2.5秒後・そのあと15〜25秒ごと・タップしたときに、ひと動きする。
 // draw（お絵かき中）: 0〜121=首をかしげて戻る（24コマ/秒）、122〜193=作業のくり返し（12コマ/秒、6秒）。作業から0へは0.3秒で重ねて移る
-// desk（作業中）: 0〜14=ペンを口元に当ててチャートを見る（行き来する）、0〜150=奥のモニターを見てから振り向く、150〜170=まばたき、150〜0=逆に再生して戻る。seqは出すコマの順番
+// desk（作業中）: 0〜14=ペンを口元に当ててチャートを見る（行き来する）、171〜238=顔を上げて考える（逆に再生して戻る）、0〜150=奥のモニターを見てから振り向く、150〜170=まばたき、150〜0=逆に再生して戻る。seqは出すコマの順番
 // コマを読み込めるまで、または「アニメーション削除」がオンのときは、静止画（draw.webp / desk.webp）のまま
+// 作業のくり返し（12.5秒）: 画面を見る3.5秒 → 顔を上げて考える2.8秒 → そのまま3.4秒 → 戻る2.8秒。321からが顔を上げるコマ
+function deskWork(t){
+  const c=t%12500;
+  if(c<3500)return 7-7*Math.cos(c/3500*Math.PI*2);
+  if(c<6300)return 321+(c-3500)/2800*67.9;
+  if(c<9700)return 378.9+10*Math.cos((c-6300)/3400*Math.PI*2);
+  return 388.9-(c-9700)/2800*67.9;
+}
 const pageArt=[
   {pg:1,clip:'draw',work:122,frame:t=>122+t*.012%72,look:0,fast:16},
-  {pg:2,clip:'desk',work:0,frame:t=>7-7*Math.cos(t/6000*Math.PI*2),fast:0,seq:[...Array(171).keys(),...[...Array(150).keys()].reverse()]}
+  {pg:2,clip:'desk',work:0,frame:deskWork,fast:0,len:321,seq:[...Array(171).keys(),...[...Array(150).keys()].reverse(),...[...Array(68).keys()].map(i=>171+i)]}
 ];
 for(const a of pageArt){
   a.el=document.querySelector(`.face[data-pg="${a.pg}"] .page-chara`);a.art=a.el.querySelector('img');a.cv=a.el.querySelector('canvas');
@@ -1237,7 +1245,7 @@ function loadArt(a){
 // 作業中のときだけ、ひと動きを始める
 function artLook(a){
   if(artStill||a.busy||!clipReady(a.clip))return false;
-  a.busy=true;a.back=false;
+  a.busy=true;a.back=false;a.down=!!a.len&&a.f>=a.len;
   if(a.look!==undefined){ // 離れたコマへ移るので、今の絵を残して重ねる
     const s=document.createElement('canvas');s.width=a.cv.width;s.height=a.cv.height;if(s.width&&s.height){s.getContext('2d').drawImage(a.cv,0,0);a.from=s;a.fade=0}
     a.f=a.look;a.back=true;
@@ -1252,8 +1260,9 @@ function artLoop(now){
 }
 async function artStep(a,dt){
   if(!clipReady(a.clip))return;
-  const n=a.seq?a.seq.length:MOTION_CLIPS[a.clip].n,at=i=>a.seq?a.seq[i]:i;
-  if(!a.busy){a.t+=dt;a.f=a.frame(a.t);if(!turning&&!editing&&(a.next-=dt)<0)artLook(a)}
+  const n=a.len||MOTION_CLIPS[a.clip].n,at=i=>a.seq?a.seq[i]:i;
+  if(!a.busy){a.t+=dt;a.f=a.frame(a.t);if(!turning&&!editing&&(a.next-=dt)<0&&a.f<n)artLook(a)}
+  else if(a.down){a.f-=dt*.06;if(a.f<n){a.f=0;a.down=false}} // 顔を上げているときは、早めに戻してから振り向く
   else{
     a.f+=dt*.024*((a.look!==undefined||!a.back)&&a.f<a.fast?2:1); // 動き出しは少し早める
     if(a.f>=n){a.f-=n;a.back=true}
@@ -1268,7 +1277,7 @@ async function artStep(a,dt){
   x.drawImage(bmp,(w-bmp.width*k)/2,(h-bmp.height*k)/2,bmp.width*k,bmp.height*k);
   if(a.from){if(a.fade<1){x.globalAlpha=1-a.fade;x.drawImage(a.from,0,0,w,h);x.globalAlpha=1}else a.from=null}
   a.el.classList.add('live');
-  frameBitmap(a.clip,at((i+1)%n)).catch(()=>{});
+  frameBitmap(a.clip,at(i>=n?Math.min(i+1,a.seq.length-1):(i+1)%n)).catch(()=>{});
 }
 if(!artStill)requestAnimationFrame(artLoop);
 // 眠い: 22時〜4時の間、1時間に1回（22時台〜3時台のそれぞれ1回）。開いたときと、開いたまま次の時間になったときに出す。
