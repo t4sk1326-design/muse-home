@@ -1032,7 +1032,7 @@ document.addEventListener('keydown',e=>{
 });
 markPage();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v84';
+const APP_VER='v85';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
@@ -1145,7 +1145,7 @@ function blinkOnce(){const e=$('blink');e.classList.add('on');setTimeout(()=>e.c
 
 // フレームモーション v66: WebPコマをcanvasで24fps実時間再生
 // v はコマの版（省略時は66）。1つの動きだけ差し替えるときは、その動きの v を上げる（他の動きは読み直さない）
-const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:119,bundles:6},shy:{n:96,bundles:5},poke:{n:251,bundles:13,v:3,to:10},draw:{n:194,bundles:10},desk:{n:192,bundles:10}};
+const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:119,bundles:6},shy:{n:96,bundles:5},poke:{n:251,bundles:13,v:3,to:10},draw:{n:194,bundles:10},desk:{n:171,bundles:9,v:70}};
 const motionFrames={idle:[],tapa:[],tapb:[],sleepy:[],shy:[],poke:[],draw:[],desk:[]};
 let motionLoaded=0,motionMode='idle',motionStart=performance.now(),nextTap='tapa',motionPlaying=false;
 const motionCanvas=$('motion-canvas'),motionCtx=motionCanvas.getContext('2d');
@@ -1216,11 +1216,11 @@ function startSpecial(c){
 }
 // 2・3ページ目の動き（v84）: ふだんは作業していて、着いて2.5秒後・そのあと15〜25秒ごと・タップしたときに、ひと動きする。
 // draw（お絵かき中）: 0〜121=首をかしげて戻る（24コマ/秒）、122〜193=作業のくり返し（12コマ/秒、6秒）。作業から0へは0.3秒で重ねて移る
-// desk（作業中）: 60〜98=横顔で作業（行き来する）、98〜191と0〜60=振り返ってひと休みし、作業に戻る
+// desk（作業中）: 0〜14=ペンを口元に当ててチャートを見る（行き来する）、0〜150=奥のモニターを見てから振り向く、150〜170=まばたき、150〜0=逆に再生して戻る。seqは出すコマの順番
 // コマを読み込めるまで、または「アニメーション削除」がオンのときは、静止画（draw.webp / desk.webp）のまま
 const pageArt=[
   {pg:1,clip:'draw',work:122,frame:t=>122+t*.012%72,look:0,fast:16},
-  {pg:2,clip:'desk',work:60,frame:t=>79-19*Math.cos(t/5500*Math.PI*2),fast:98}
+  {pg:2,clip:'desk',work:0,frame:t=>7-7*Math.cos(t/6000*Math.PI*2),fast:0,seq:[...Array(171).keys(),...[...Array(150).keys()].reverse()]}
 ];
 for(const a of pageArt){
   a.el=document.querySelector(`.face[data-pg="${a.pg}"] .page-chara`);a.art=a.el.querySelector('img');a.cv=a.el.querySelector('canvas');
@@ -1252,7 +1252,7 @@ function artLoop(now){
 }
 async function artStep(a,dt){
   if(!clipReady(a.clip))return;
-  const n=MOTION_CLIPS[a.clip].n;
+  const n=a.seq?a.seq.length:MOTION_CLIPS[a.clip].n,at=i=>a.seq?a.seq[i]:i;
   if(!a.busy){a.t+=dt;a.f=a.frame(a.t);if(!turning&&!editing&&(a.next-=dt)<0)artLook(a)}
   else{
     a.f+=dt*.024*((a.look!==undefined||!a.back)&&a.f<a.fast?2:1); // 動き出しは少し早める
@@ -1261,14 +1261,14 @@ async function artStep(a,dt){
   }
   if(a.from)a.fade+=dt/300;
   const i=Math.floor(a.f);if(i===a.shown&&!a.from)return;a.shown=i;
-  const bmp=await frameBitmap(a.clip,i).catch(()=>null);if(!bmp||!bmp.width)return;
+  const bmp=await frameBitmap(a.clip,at(i)).catch(()=>null);if(!bmp||!bmp.width)return;
   const d=Math.min(devicePixelRatio||1,2),c=a.cv,w=Math.round(a.art.clientWidth*d),h=Math.round(a.art.clientHeight*d);if(!w||!h)return;
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   const k=Math.max(w/bmp.width,h/bmp.height),x=c.getContext('2d');x.imageSmoothingQuality='high';
   x.drawImage(bmp,(w-bmp.width*k)/2,(h-bmp.height*k)/2,bmp.width*k,bmp.height*k);
   if(a.from){if(a.fade<1){x.globalAlpha=1-a.fade;x.drawImage(a.from,0,0,w,h);x.globalAlpha=1}else a.from=null}
   a.el.classList.add('live');
-  frameBitmap(a.clip,(i+1)%n).catch(()=>{});
+  frameBitmap(a.clip,at((i+1)%n)).catch(()=>{});
 }
 if(!artStill)requestAnimationFrame(artLoop);
 // 眠い: 22時〜4時の間、1時間に1回（22時台〜3時台のそれぞれ1回）。開いたときと、開いたまま次の時間になったときに出す。
