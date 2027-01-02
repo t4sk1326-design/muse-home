@@ -1032,7 +1032,7 @@ document.addEventListener('keydown',e=>{
 });
 markPage();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v86';
+const APP_VER='v87';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
@@ -1145,7 +1145,7 @@ function blinkOnce(){const e=$('blink');e.classList.add('on');setTimeout(()=>e.c
 
 // フレームモーション v66: WebPコマをcanvasで24fps実時間再生
 // v はコマの版（省略時は66）。1つの動きだけ差し替えるときは、その動きの v を上げる（他の動きは読み直さない）
-const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:119,bundles:6},shy:{n:96,bundles:5},poke:{n:251,bundles:13,v:3,to:10},draw:{n:194,bundles:10},desk:{n:239,bundles:12,v:71}};
+const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:119,bundles:6},shy:{n:96,bundles:5},poke:{n:251,bundles:13,v:3,to:10},draw:{n:194,bundles:10},desk:{n:359,bundles:12,v:71,more:'smile'},smile:{n:120,bundles:6,v:87}};
 const motionFrames={idle:[],tapa:[],tapb:[],sleepy:[],shy:[],poke:[],draw:[],desk:[]};
 let motionLoaded=0,motionMode='idle',motionStart=performance.now(),nextTap='tapa',motionPlaying=false;
 const motionCanvas=$('motion-canvas'),motionCtx=motionCanvas.getContext('2d');
@@ -1216,19 +1216,20 @@ function startSpecial(c){
 }
 // 2・3ページ目の動き（v84）: ふだんは作業していて、着いて2.5秒後・そのあと15〜25秒ごと・タップしたときに、ひと動きする。
 // draw（お絵かき中）: 0〜121=首をかしげて戻る（24コマ/秒）、122〜193=作業のくり返し（12コマ/秒、6秒）。作業から0へは0.3秒で重ねて移る
-// desk（作業中）: 0〜14=ペンを口元に当ててチャートを見る（行き来する）、171〜238=顔を上げて考える（逆に再生して戻る）、0〜150=奥のモニターを見てから振り向く、150〜170=まばたき、150〜0=逆に再生して戻る。seqは出すコマの順番
+// desk（作業中）: 0〜14=ペンを口元に当ててチャートを見る（行き来する）、171〜238=顔を上げて考える（逆に再生して戻る）、0〜150=奥のモニターを見てから振り向く、150〜170=まばたき、239〜358=にっこり笑って、まっすぐ画面に戻る（motion/smile-*.txt）。seqは出すコマの順番
 // コマを読み込めるまで、または「アニメーション削除」がオンのときは、静止画（draw.webp / desk.webp）のまま
-// 作業のくり返し（12.5秒）: 画面を見る3.5秒 → 顔を上げて考える2.8秒 → そのまま3.4秒 → 戻る2.8秒。321からが顔を上げるコマ
+// 作業のくり返し（12.5秒）: 画面を見る3.5秒 → 顔を上げて考える2.8秒 → そのまま3.4秒 → 戻る2.8秒。DESK_UPからが顔を上げるコマ
+const DESK_UP=171+MOTION_CLIPS.smile.n;
 function deskWork(t){
   const c=t%12500;
   if(c<3500)return 7-7*Math.cos(c/3500*Math.PI*2);
-  if(c<6300)return 321+(c-3500)/2800*67.9;
-  if(c<9700)return 378.9+10*Math.cos((c-6300)/3400*Math.PI*2);
-  return 388.9-(c-9700)/2800*67.9;
+  if(c<6300)return DESK_UP+(c-3500)/2800*67.9;
+  if(c<9700)return DESK_UP+57.9+10*Math.cos((c-6300)/3400*Math.PI*2);
+  return DESK_UP+67.9-(c-9700)/2800*67.9;
 }
 const pageArt=[
   {pg:1,clip:'draw',work:122,frame:t=>122+t*.012%72,look:0,fast:16},
-  {pg:2,clip:'desk',work:0,frame:deskWork,fast:0,len:321,seq:[...Array(171).keys(),...[...Array(150).keys()].reverse(),...[...Array(68).keys()].map(i=>171+i)]}
+  {pg:2,clip:'desk',work:0,frame:deskWork,fast:0,len:DESK_UP,seq:[...Array(171).keys(),...[...Array(MOTION_CLIPS.smile.n).keys()].map(i=>239+i),...[...Array(68).keys()].map(i=>171+i)]}
 ];
 for(const a of pageArt){
   a.el=document.querySelector(`.face[data-pg="${a.pg}"] .page-chara`);a.art=a.el.querySelector('img');a.cv=a.el.querySelector('canvas');
@@ -1314,9 +1315,12 @@ function maybeSleepy(){
   sleepyWanted=slot;
   return loadSleepy().catch(()=>{sleepyFailed=slot;if(sleepyWanted===slot)sleepyWanted=''});
 }
-async function loadSpecial(c){for(let b=1;b<=MOTION_CLIPS[c].bundles;b++)await loadMotionBundle(c,b)}
-async function loadMotionBundle(clip,b){
-  const res=await fetch(`motion/${clip}-${b}.txt?v=${MOTION_CLIPS[clip].v||66}`);
+async function loadSpecial(c){
+  for(let b=1;b<=MOTION_CLIPS[c].bundles;b++)await loadMotionBundle(c,b);
+  const m=MOTION_CLIPS[c].more;if(m)for(let b=1;b<=MOTION_CLIPS[m].bundles;b++)await loadMotionBundle(c,b,m); // 別のファイルのコマを、うしろに足す（desk の239から）
+}
+async function loadMotionBundle(clip,b,src=clip){
+  const res=await fetch(`motion/${src}-${b}.txt?v=${MOTION_CLIPS[src].v||66}`);
   if(!res.ok)throw new Error(clip+b);
   const text=await res.text();
   for(const line of text.split('\n')){

@@ -1,5 +1,5 @@
-const C='muse-v86',F=['./','index.html','lumi.webp','lumi-blink.webp','sky.webp','draw.webp','desk.webp','manifest.webmanifest','icon-192.png','icon-512.png'];
-// 動きのコマ（motion/、約190MB）は版とは別のキャッシュに置き、版を上げても読み直さない。
+const C='muse-v87',F=['./','index.html','lumi.webp','lumi-blink.webp','sky.webp','draw.webp','desk.webp','manifest.webmanifest','icon-192.png','icon-512.png'];
+// 動きのコマ（motion/、約220MB）は版とは別のキャッシュに置き、版を上げても読み直さない。
 // 1つの動きを差し替えるときは、M ではなく index.html の MOTION_CLIPS でその動きの v を上げる。古い版のコマは putMotion が消す。
 const M='muse-motion-v66';
 const isMotion=u=>new URL(u).pathname.includes('/motion/');
