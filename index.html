@@ -982,7 +982,7 @@ function settle(to){
   const step=now=>{
     const k=ms?Math.min(1,Math.max(0,(now-t0)/ms)):1;
     if(k<1){movePos(from+(to-from)*(1-(1-k)**3));settleId=requestAnimationFrame(step);return}
-    if(to){page=sidePage(to);armSay();const a=pageArt.find(a=>a.pg===page);if(a){a.next=Math.min(a.next,2500);loadArt(a)}}
+    if(to){nobiStop(pageArt[0]);page=sidePage(to);armSay();const a=pageArt.find(a=>a.pg===page);if(a){a.next=Math.min(a.next,2500);loadArt(a)}}
     pos=0;turning=false;$('phone').classList.remove('turning');paintTurn();markPage();
   };
   settleId=requestAnimationFrame(step);
@@ -1032,7 +1032,7 @@ document.addEventListener('keydown',e=>{
 });
 markPage();
 // チャットとリサーチ: 開く先が登録済みなら href を付けて、普通のリンクとして開く。開く先の変更は 設定 から。
-const APP_VER='v87';
+const APP_VER='v88';
 function chatUrl(){try{return localStorage.getItem('lumi-chat-url-v1')||''}catch(e){return ''}}
 function syncChatTab(){
   for(const id in LINKS){
@@ -1112,7 +1112,7 @@ function pickLine(){
   const c=[pool.filter(t=>!recent.includes(t)),all.filter(t=>!recent.includes(t)),all.filter(t=>t!==recent[0])].find(a=>a.length);
   return c[Math.floor(Math.random()*c.length)];
 }
-function say(){showLine(pickLine())}
+function say(){if(nobiOn())armSay();else showLine(pickLine())} // のびの間は話さない
 // 次のひとことを予約する。話すたびに数え直す
 function armSay(){
   clearTimeout(sayTimer);
@@ -1145,8 +1145,8 @@ function blinkOnce(){const e=$('blink');e.classList.add('on');setTimeout(()=>e.c
 
 // フレームモーション v66: WebPコマをcanvasで24fps実時間再生
 // v はコマの版（省略時は66）。1つの動きだけ差し替えるときは、その動きの v を上げる（他の動きは読み直さない）
-const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:119,bundles:6},shy:{n:96,bundles:5},poke:{n:251,bundles:13,v:3,to:10},draw:{n:194,bundles:10},desk:{n:359,bundles:12,v:71,more:'smile'},smile:{n:120,bundles:6,v:87}};
-const motionFrames={idle:[],tapa:[],tapb:[],sleepy:[],shy:[],poke:[],draw:[],desk:[]};
+const MOTION_CLIPS={idle:{n:120,bundles:6},tapa:{n:96,bundles:5},tapb:{n:96,bundles:5},sleepy:{n:119,bundles:6},shy:{n:96,bundles:5},poke:{n:251,bundles:13,v:3,to:10},draw:{n:194,bundles:10},nobi:{n:113,bundles:6,v:88},desk:{n:359,bundles:12,v:71,more:'smile'},smile:{n:120,bundles:6,v:87}};
+const motionFrames={idle:[],tapa:[],tapb:[],sleepy:[],shy:[],poke:[],draw:[],nobi:[],desk:[]};
 let motionLoaded=0,motionMode='idle',motionStart=performance.now(),nextTap='tapa',motionPlaying=false;
 const motionCanvas=$('motion-canvas'),motionCtx=motionCanvas.getContext('2d');
 const bitmapCache=new Map();
@@ -1235,13 +1235,30 @@ for(const a of pageArt){
   a.el=document.querySelector(`.face[data-pg="${a.pg}"] .page-chara`);a.art=a.el.querySelector('img');a.cv=a.el.querySelector('canvas');
   Object.assign(a,{f:a.work,t:0,busy:false,back:false,next:2500,shown:-1,from:null,fade:0,load:null});
   // 動き出してから言葉を替える。動けないときは、すぐ話す
-  a.el.onclick=()=>{if(artLook(a))setTimeout(()=>{if(page===a.pg)say()},900);else say()};
+  a.el.onclick=()=>{if(artLook(a)){if(!a.nt)setTimeout(()=>{if(page===a.pg)say()},900)}else say()};
+}
+// のび〜（お絵かき中）: 3回に1回、首をかしげる代わりに、のびをする。コマは motion/nobi-*.txt
+// 0=手を組んで伸びきったところ、25=手を離す、100=手がキーボードに着く、101〜112=手をいつもの場所へ寄せる（112は draw の122と同じ絵）。112から0へ逆に再生して腕を上げ、0から112で戻る
+const NOBI_UP=[[0,112],[500,100],[3300,25]],NOBI_DOWN=[[5400,25],[7300,77],[8250,100],[8800,112]],NOBI_END=8800;
+const nobiKey=(k,t)=>{let i=1;while(i<k.length-1&&t>k[i][0])i++;const [a,b]=k[i-1],[c,d]=k[i];return Math.round(b+(d-b)*Math.min(1,Math.max(0,(t-a)/(c-a))))};
+const nobiFrame=t=>t<3300?nobiKey(NOBI_UP,t):t<5400?Math.round(25*(1-Math.sin((t-3300)/2100*Math.PI))):nobiKey(NOBI_DOWN,t);
+// 伸びている間は手が吹き出しのすぐ下に来るので、いつもの言葉は引っこめて、短い言葉だけにする
+const nobiOn=()=>page===1&&pageArt[0].nt>0;
+function nobiStart(a){if(flushLine)flushLine();a.nt=.01;bubbles[a.pg].classList.add('fade')}
+function nobiStop(a){if(!a.nt)return;a.nt=0;a.busy=false;a.t=0;a.f=a.work;a.next=15000+Math.random()*10000;if(!flushLine)bubbles[a.pg].classList.remove('fade')}
+function nobiStep(a,dt){
+  const p=a.nt;a.nt+=dt;const hit=t=>p<t&&a.nt>=t;
+  if(page===a.pg&&hit(3200))showLine('ん〜〜っ！');
+  if(hit(5100))bubbles[a.pg].classList.add('fade'); // 手を広げるときに重ならないように
+  if(page===a.pg&&hit(6300))showLine('ふぅ……');
+  if(a.nt>=NOBI_END)nobiStop(a);
 }
 const artStill=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // 1ページ目の動きを全部読んだあとに読む。先にページを開いたら、そこで読み始める。失敗したら、次に開いたときに読み直す
 function loadArt(a){
   if(artStill)return Promise.resolve();
-  return a.load||(a.load=loadSpecial(a.clip).catch(()=>{motionFrames[a.clip].length=0;a.load=null}));
+  return a.load||(a.load=loadSpecial(a.clip).catch(()=>{motionFrames[a.clip].length=0;a.load=null;throw 0})
+    .then(()=>a.clip==='draw'?loadSpecial('nobi').catch(()=>{motionFrames.nobi.length=0}):0).catch(()=>{})); // のびが読めなくても、首をかしげる動きは出す
 }
 // 作業中のときだけ、ひと動きを始める
 function artLook(a){
@@ -1250,6 +1267,7 @@ function artLook(a){
   if(a.look!==undefined){ // 離れたコマへ移るので、今の絵を残して重ねる
     const s=document.createElement('canvas');s.width=a.cv.width;s.height=a.cv.height;if(s.width&&s.height){s.getContext('2d').drawImage(a.cv,0,0);a.from=s;a.fade=0}
     a.f=a.look;a.back=true;
+    a.turn=(a.turn||0)+1;if(a.clip==='draw'&&a.turn%3===1){if(clipReady('nobi'))nobiStart(a);else a.turn=0}
   }
   return true;
 }
@@ -1262,7 +1280,8 @@ function artLoop(now){
 async function artStep(a,dt){
   if(!clipReady(a.clip))return;
   const n=a.len||MOTION_CLIPS[a.clip].n,at=i=>a.seq?a.seq[i]:i;
-  if(!a.busy){a.t+=dt;a.f=a.frame(a.t);if(!turning&&!editing&&(a.next-=dt)<0&&a.f<n)artLook(a)}
+  if(a.nt)nobiStep(a,dt);
+  else if(!a.busy){a.t+=dt;a.f=a.frame(a.t);if(!turning&&!editing&&(a.next-=dt)<0&&a.f<n)artLook(a)}
   else if(a.down){a.f-=dt*.06;if(a.f<n){a.f=0;a.down=false}} // 顔を上げているときは、早めに戻してから振り向く
   else{
     a.f+=dt*.024*((a.look!==undefined||!a.back)&&a.f<a.fast?2:1); // 動き出しは少し早める
@@ -1270,14 +1289,15 @@ async function artStep(a,dt){
     if(a.back&&a.f>=a.work&&a.f<a.work+20){a.busy=false;a.t=0;a.f=a.work;a.next=15000+Math.random()*10000}
   }
   if(a.from)a.fade+=dt/300;
-  const i=Math.floor(a.f);if(i===a.shown&&!a.from)return;a.shown=i;
-  const bmp=await frameBitmap(a.clip,at(i)).catch(()=>null);if(!bmp||!bmp.width)return;
+  const nb=a.nt>0,i=nb?1000+nobiFrame(a.nt):Math.floor(a.f);if(i===a.shown&&!a.from)return;a.shown=i;
+  const bmp=await (nb?frameBitmap('nobi',i-1000):frameBitmap(a.clip,at(i))).catch(()=>null);if(!bmp||!bmp.width)return;
   const d=Math.min(devicePixelRatio||1,2),c=a.cv,w=Math.round(a.art.clientWidth*d),h=Math.round(a.art.clientHeight*d);if(!w||!h)return;
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   const k=Math.max(w/bmp.width,h/bmp.height),x=c.getContext('2d');x.imageSmoothingQuality='high';
   x.drawImage(bmp,(w-bmp.width*k)/2,(h-bmp.height*k)/2,bmp.width*k,bmp.height*k);
   if(a.from){if(a.fade<1){x.globalAlpha=1-a.fade;x.drawImage(a.from,0,0,w,h);x.globalAlpha=1}else a.from=null}
   a.el.classList.add('live');
+  if(nb){frameBitmap('nobi',nobiFrame(a.nt+50)).catch(()=>{});return}
   frameBitmap(a.clip,at(i>=n?Math.min(i+1,a.seq.length-1):(i+1)%n)).catch(()=>{});
 }
 if(!artStill)requestAnimationFrame(artLoop);
